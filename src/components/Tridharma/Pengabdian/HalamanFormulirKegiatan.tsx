@@ -6,10 +6,10 @@ import { getSession } from "@/lib/session";
 import { getDosenProfil } from "@/lib/tridharma-dashboard";
 
 /**
- * Isi halaman /tridharma/{penelitian|pengabdian}/tambah.
+ * Isi halaman /tridharma/pengabdian/tambah.
  * Harus dirender di dalam <Suspense> karena membaca cookie sesi.
  */
-export default async function HalamanFormulirKegiatan({ jenis }: { jenis: "penelitian" | "pengabdian" }) {
+export default async function HalamanFormulirKegiatan() {
   const session = await getSession();
 
   // proxy.ts sudah memblokir peran lain (segmen "tambah" = aksi tulis); ini lapisan kedua.
@@ -21,7 +21,7 @@ export default async function HalamanFormulirKegiatan({ jenis }: { jenis: "penel
     return (
       <div className="mx-auto w-full max-w-[1280px] p-8">
         <section className="rounded-xl bg-white p-6 text-sm text-[#444653] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-          Akun ini belum terhubung ke data dosen. Isi SINTA ID terlebih dahulu agar data {jenis} bisa ditambahkan.
+          Akun ini belum terhubung ke data dosen. Isi SINTA ID terlebih dahulu agar data pengabdian bisa ditambahkan.
         </section>
       </div>
     );
@@ -29,5 +29,5 @@ export default async function HalamanFormulirKegiatan({ jenis }: { jenis: "penel
 
   const profil = await getDosenProfil(session.dosen_id);
 
-  return <FormulirKegiatan jenis={jenis} namaPenulisUtama={profil?.nama ?? session.name} draftKey={`draf-${jenis}:${session.sub}`} />;
+  return <FormulirKegiatan namaPenulisUtama={profil?.nama ?? session.name} draftKey={`draf-pengabdian:${session.sub}`} />;
 }

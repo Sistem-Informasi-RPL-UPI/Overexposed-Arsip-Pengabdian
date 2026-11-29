@@ -3,14 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getKegiatanPage, isJenisKegiatan, parseKegiatanFilters, resolveKegiatanScope } from "@/lib/pengabdian";
-import { normalisasiNama, parseKegiatanPayload, STATUS_DIAJUKAN } from "@/lib/kegiatan-form";
+import { normalisasiNama, parseKegiatanPayload } from "@/lib/kegiatan-form";
 import { catatLog } from "@/lib/log-aktivitas";
 import { getTridharmaPermissions } from "@/lib/rbac";
 import { getSession } from "@/lib/session";
 
 /**
  * GET /api/tridarma/kegiatan?jenis=penelitian|pengabdian
- * Opsional: q, tahun, status, page, pageSize.
+ * Opsional: q, tahun, page, pageSize.
  * Penelitian dan pengabdian satu tabel (`kegiatan`), dibedakan kolom `jenis`.
  * Hasil mengikuti peran: Dosen/Kaprodi hanya data miliknya, role lain semua data.
  */
@@ -152,7 +152,6 @@ export async function POST(request: NextRequest) {
         skema: data.skema,
         sumber_dana: data.sumberDana,
         dana_nominal: data.dana,
-        status: STATUS_DIAJUKAN,
         anggota: { create: anggota },
       },
       select: { id: true, judul: true },
@@ -168,7 +167,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(
-      { message: `${label} berhasil diajukan dan menunggu verifikasi.`, data: { id: kegiatan.id, judul: kegiatan.judul } },
+      { message: `${label} berhasil disimpan.`, data: { id: kegiatan.id, judul: kegiatan.judul } },
       { status: 201 },
     );
   } catch (error) {

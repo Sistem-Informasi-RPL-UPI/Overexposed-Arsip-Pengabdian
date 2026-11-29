@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <Suspense fallback={<div className="p-8 text-sm text-[#444653]">Memuat formulir...</div>}>
-      <HalamanFormulirKegiatan jenis="pengabdian" />
+      <HalamanFormulirKegiatan />
     </Suspense>
   );
 }

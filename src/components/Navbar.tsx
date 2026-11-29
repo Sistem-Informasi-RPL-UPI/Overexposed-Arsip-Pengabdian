@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { getArsipPermissions } from "@/lib/rbac";
+import Image from "next/image";
 
 type Permissions = ReturnType<typeof getArsipPermissions>;
 
@@ -92,15 +93,14 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 function Logo() {
   return (
-    <svg viewBox="0 0 56 56" className="size-14 shrink-0" aria-hidden="true">
-      <path d="M22 4 L50 28 L22 52 L22 40 L36 28 L22 16 Z" fill="#14234F" />
-      <path
-        d="M4 10 L24 28 L4 46 L4 36 L14 28 L4 20 Z"
-        fill="#F5A300"
-        stroke="#14234F"
-        strokeWidth="2"
-      />
-    </svg>
+    <Image
+      src="/RPL.svg"
+      alt="Logo SI RPL UPI"
+      width={56}
+      height={56}
+      priority
+      className="size-14 shrink-0 object-contain"
+    />
   );
 }
 

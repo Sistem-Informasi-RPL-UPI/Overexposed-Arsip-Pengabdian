@@ -8,7 +8,6 @@ export const NAMA_PENULIS_MAKS = 150;
 export const PENULIS_MAKS = 20;
 export const TAHUN_MIN = 2000;
 export const DANA_MAKS = 9_999_999_999_999; // 13 digit, jauh di bawah batas Decimal(18,2)
-export const STATUS_DIAJUKAN = "Menunggu Verifikasi"; // kegiatan.status maksimal 30 karakter
 
 export interface PenulisParsed {
   nama: string;

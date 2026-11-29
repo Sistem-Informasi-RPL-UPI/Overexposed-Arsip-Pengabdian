@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, CheckCircle2, Info, Loader2, Send, X } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -9,10 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { tambahPengabdian, ubahPengabdian } from "@/app/tridharma/pengabdian/actions";
 import {
   JUDUL_MAKS,
   PENULIS_MAKS,
-  SKEMA_MAKS,
   SUMBER_DANA_MAKS,
   TAHUN_MIN,
   digitDana,
@@ -20,32 +21,36 @@ import {
   tampilDana,
 } from "@/lib/kegiatan-form";
 
-type Jenis = "penelitian" | "pengabdian";
-
 type Nilai = {
   judul: string;
   tahun: string;
-  skema: string; // hanya penelitian
   sumberDana: string;
   dana: string; // hanya digit, misalnya "45000000"
   penulis: string; // "Penulis A; Penulis B; Penulis C"
 };
 
-const KUNCI_NILAI: (keyof Nilai)[] = ["judul", "tahun", "skema", "sumberDana", "dana", "penulis"];
+const KUNCI_NILAI: (keyof Nilai)[] = ["judul", "tahun", "sumberDana", "dana", "penulis"];
 
-const LABEL: Record<Jenis, string> = {
-  penelitian: "Penelitian",
-  pengabdian: "Pengabdian",
-};
+/** Data pengabdian yang sudah ada. Kalau diisi, formulir berjalan dalam mode ubah. */
+export interface DataAwalPengabdian {
+  id: number;
+  judul: string;
+  tahun: number | null;
+  sumberDana: string | null;
+  dana: number;
+  /** Susunan tim, "Ketua; Anggota 1; Anggota 2". Hanya ditampilkan, tidak bisa diubah di sini. */
+  penulis: string;
+}
 
 export interface FormulirKegiatanProps {
-  jenis: Jenis;
-  /** Nama dosen yang login. Dipakai sebagai penulis pertama (ketua) di isian awal. */
+  /** Nama dosen yang login. Dipakai sebagai penulis pertama (ketua) di isian awal (mode tambah). */
   namaPenulisUtama?: string;
-  /** Kunci localStorage untuk draf, sebaiknya memuat jenis dan id pengguna. */
-  draftKey: string;
+  /** Kunci localStorage untuk draf. Hanya dipakai di mode tambah. */
+  draftKey?: string;
   /** Tujuan tombol "Batal / Kembali ke Direktori" dan tautan setelah berhasil. */
   kembaliHref?: string;
+  /** Diisi = mode ubah. Kosong = mode tambah. */
+  awal?: DataAwalPengabdian;
 }
 
 function RequiredLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
@@ -80,20 +85,31 @@ function jamWib(d: Date): string {
     .replace(".", ":");
 }
 
-export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHref }: FormulirKegiatanProps) {
-  const label = LABEL[jenis];
-  const kembali = kembaliHref ?? `/tridharma/${jenis}`;
+export function FormulirKegiatan({ namaPenulisUtama, draftKey, kembaliHref, awal: dataAwal }: FormulirKegiatanProps) {
+  const router = useRouter();
+  const modeEdit = dataAwal !== undefined;
+  const kembali = kembaliHref ?? "/tridharma/pengabdian";
+  // Draf otomatis hanya untuk data baru; saat mengubah data yang sudah ada tidak ada draf.
+  const kunciDraf = modeEdit ? undefined : draftKey;
 
   const awal = React.useMemo<Nilai>(
-    () => ({
-      judul: "",
-      tahun: "",
-      skema: "",
-      sumberDana: "",
-      dana: "",
-      penulis: namaPenulisUtama ? `${namaPenulisUtama}; ` : "",
-    }),
-    [namaPenulisUtama],
+    () =>
+      dataAwal
+        ? {
+            judul: dataAwal.judul,
+            tahun: dataAwal.tahun !== null ? String(dataAwal.tahun) : "",
+            sumberDana: dataAwal.sumberDana ?? "",
+            dana: digitDana(String(Math.max(0, Math.trunc(dataAwal.dana)))),
+            penulis: dataAwal.penulis,
+          }
+        : {
+            judul: "",
+            tahun: "",
+            sumberDana: "",
+            dana: "",
+            penulis: namaPenulisUtama ? `${namaPenulisUtama}; ` : "",
+          },
+    [dataAwal, namaPenulisUtama],
   );
 
   const [nilai, setNilai] = React.useState<Nilai>(awal);
@@ -101,7 +117,7 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
   const [pesanDraf, setPesanDraf] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [sukses, setSukses] = React.useState(false);
+  const [sukses, setSukses] = React.useState<string | null>(null); // pesan sukses (mode ubah)
   const errorRef = React.useRef<HTMLDivElement>(null);
   const suksesRef = React.useRef<HTMLDivElement>(null);
 
@@ -109,8 +125,12 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
 
   // Pulihkan draf yang tersimpan di perangkat ini.
   React.useEffect(() => {
+    if (!kunciDraf) {
+      setSiap(true);
+      return;
+    }
     try {
-      const mentah = localStorage.getItem(draftKey);
+      const mentah = localStorage.getItem(kunciDraf);
       if (mentah) {
         const draf = JSON.parse(mentah) as Partial<Record<keyof Nilai, unknown>>;
         const pulih: Partial<Nilai> = {};
@@ -127,26 +147,26 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
       // draf rusak atau storage tidak tersedia: abaikan
     }
     setSiap(true);
-  }, [draftKey]);
+  }, [kunciDraf]);
 
   // Simpan draf otomatis 0,8 detik setelah pengguna berhenti mengetik.
   React.useEffect(() => {
-    if (!siap) return;
+    if (!siap || !kunciDraf) return;
     const timer = window.setTimeout(() => {
       try {
         const tidakBerubah = KUNCI_NILAI.every((k) => nilai[k] === awal[k]);
         if (tidakBerubah) {
-          localStorage.removeItem(draftKey);
+          localStorage.removeItem(kunciDraf);
           return;
         }
-        localStorage.setItem(draftKey, JSON.stringify(nilai));
+        localStorage.setItem(kunciDraf, JSON.stringify(nilai));
         setPesanDraf(`Draf disimpan di perangkat ini pukul ${jamWib(new Date())} WIB.`);
       } catch {
         // storage penuh atau diblokir: draf tidak tersimpan, form tetap bisa dipakai
       }
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [nilai, siap, awal, draftKey]);
+  }, [nilai, siap, awal, kunciDraf]);
 
   React.useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -158,59 +178,66 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
 
   const { penulis, duplikat } = React.useMemo(() => parsePenulis(nilai.penulis), [nilai.penulis]);
   const kebanyakan = penulis.length > PENULIS_MAKS;
-  const penulisBermasalah = duplikat.length > 0 || kebanyakan;
+  // Di mode ubah susunan tim terkunci (tidak ikut dikirim), jadi tidak perlu divalidasi.
+  const penulisBermasalah = !modeEdit && (duplikat.length > 0 || kebanyakan);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;
 
     setError(null);
-    setSukses(false);
+    setSukses(null);
 
-    if (penulis.length === 0) {
-      setError("Isi minimal satu nama penulis.");
-      return;
-    }
-    if (duplikat.length > 0) {
-      setError(`Nama penulis ganda: ${duplikat.join(", ")}. Tulis setiap nama satu kali.`);
-      return;
-    }
-    if (kebanyakan) {
-      setError(`Penulis maksimal ${PENULIS_MAKS} orang.`);
-      return;
+    if (!modeEdit) {
+      if (penulis.length === 0) {
+        setError("Isi minimal satu nama penulis.");
+        return;
+      }
+      if (duplikat.length > 0) {
+        setError(`Nama penulis ganda: ${duplikat.join(", ")}. Tulis setiap nama satu kali.`);
+        return;
+      }
+      if (kebanyakan) {
+        setError(`Penulis maksimal ${PENULIS_MAKS} orang.`);
+        return;
+      }
     }
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/tridharma/kegiatan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jenis,
-          judul: nilai.judul,
-          tahun: Number(nilai.tahun),
-          sumberDana: nilai.sumberDana,
-          dana: nilai.dana,
-          penulis: nilai.penulis,
-          ...(jenis === "penelitian" ? { skema: nilai.skema } : {}),
-        }),
-      });
+      const isian = {
+        judul: nilai.judul,
+        tahun: Number(nilai.tahun),
+        sumberDana: nilai.sumberDana,
+        dana: Number(nilai.dana),
+      };
 
-      const data = (await res.json().catch(() => null)) as { message?: string } | null;
-      if (!res.ok) {
-        throw new Error(data?.message ?? `Gagal mengajukan ${label.toLowerCase()} (status ${res.status}).`);
+      const hasil = dataAwal
+        ? await ubahPengabdian(dataAwal.id, isian)
+        : await tambahPengabdian({ ...isian, penulis: penulis.map((p) => p.nama) });
+
+      if (!hasil.ok) {
+        setError(hasil.pesan);
+        return;
       }
 
-      try {
-        localStorage.removeItem(draftKey);
-      } catch {
-        // abaikan
+      if (dataAwal) {
+        setSukses(hasil.pesan);
+        return;
       }
-      setPesanDraf(null);
-      setNilai(awal);
-      setSukses(true);
-    } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : `Terjadi kesalahan saat mengajukan ${label.toLowerCase()}. Silakan coba lagi.`);
+
+      // Data baru: bersihkan draf, lalu ke daftar (langsung menampilkan data yang baru disimpan).
+      if (kunciDraf) {
+        try {
+          localStorage.removeItem(kunciDraf);
+        } catch {
+          // abaikan
+        }
+      }
+      router.push(kembali);
+      router.refresh();
+    } catch {
+      setError("Terjadi kesalahan saat menyimpan pengabdian. Silakan coba lagi.");
     } finally {
       setSubmitting(false);
     }
@@ -232,17 +259,19 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
           <div ref={suksesRef} role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
             <span className="flex items-center gap-2">
               <CheckCircle2 className="size-4" aria-hidden />
-              {label} berhasil diajukan dan menunggu verifikasi.
+              {sukses}
             </span>
             <Link href={kembali} className="font-semibold underline underline-offset-2">
-              Lihat daftar {label.toLowerCase()}
+              Lihat daftar pengabdian
             </Link>
           </div>
         )}
 
         {/* Judul halaman */}
         <div className="flex items-center rounded-xl bg-white px-8 py-7 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-          <h1 className={cn(headingFont, "text-[28px] font-bold leading-9 tracking-[-0.7px] text-[#131b2e]")}>Formulir Data {label}</h1>
+          <h1 className={cn(headingFont, "text-[28px] font-bold leading-9 tracking-[-0.7px] text-[#131b2e]")}>
+            {modeEdit ? "Edit Data Pengabdian" : "Formulir Data Pengabdian"}
+          </h1>
         </div>
 
         {/* Notifikasi error */}
@@ -250,7 +279,7 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
           <div ref={errorRef}>
             <Alert variant="destructive" className="relative border-[#ba1a1a]/30 bg-[#ba1a1a]/5 pr-12 text-[#ba1a1a]">
               <AlertCircle className="size-4" />
-              <AlertTitle className="font-semibold">Gagal mengajukan</AlertTitle>
+              <AlertTitle className="font-semibold">Gagal menyimpan</AlertTitle>
               <AlertDescription className="text-[#ba1a1a]/90">{error}</AlertDescription>
               <button
                 type="button"
@@ -270,7 +299,7 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
 
           <fieldset disabled={submitting} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0">
             <div className="flex flex-col gap-1.5">
-              <RequiredLabel htmlFor="judul">Judul {label}</RequiredLabel>
+              <RequiredLabel htmlFor="judul">Judul Pengabdian</RequiredLabel>
               <Input
                 id="judul"
                 name="judul"
@@ -279,7 +308,7 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
                 value={nilai.judul}
                 onChange={(e) => ubah("judul", e.target.value)}
                 aria-describedby="judul-bantuan"
-                placeholder={`Masukkan judul ${label.toLowerCase()}`}
+                placeholder="Masukkan judul pengabdian"
                 className={inputClass}
               />
               <FieldHint id="judul-bantuan">Gunakan huruf kapital sesuai pedoman EYD standar publikasi ilmiah.</FieldHint>
@@ -287,7 +316,7 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
 
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <RequiredLabel htmlFor="tahun">Tahun {label}</RequiredLabel>
+                <RequiredLabel htmlFor="tahun">Tahun Pengabdian</RequiredLabel>
                 <Input
                   id="tahun"
                   name="tahun"
@@ -303,24 +332,8 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
                 />
               </div>
 
-              {jenis === "penelitian" && (
-                <div className="flex flex-col gap-1.5">
-                  <RequiredLabel htmlFor="skema">Skema/Jenis Penelitian</RequiredLabel>
-                  <Input
-                    id="skema"
-                    name="skema"
-                    required
-                    maxLength={SKEMA_MAKS}
-                    value={nilai.skema}
-                    onChange={(e) => ubah("skema", e.target.value)}
-                    placeholder="Contoh: Penelitian Terapan Unggulan Perguruan Tinggi (PTUPT)"
-                    className={inputClass}
-                  />
-                </div>
-              )}
-
-              {/* Pada pengabdian, kolom di samping Tahun sengaja kosong (sesuai mockup). */}
-              {jenis === "pengabdian" && <div className="hidden sm:block" aria-hidden />}
+              {/* Kolom di samping Tahun sengaja kosong (sesuai mockup; skema hanya untuk penelitian). */}
+              <div className="hidden sm:block" aria-hidden />
 
               <div className="flex flex-col gap-1.5">
                 <RequiredLabel htmlFor="sumberDana">Sumber Pendanaan</RequiredLabel>
@@ -364,6 +377,7 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
               id="penulis"
               name="penulis"
               required
+              disabled={modeEdit}
               value={nilai.penulis}
               onChange={(e) => ubah("penulis", e.target.value)}
               aria-describedby="penulis-bantuan"
@@ -373,18 +387,24 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
             />
 
             <div id="penulis-bantuan" className="flex flex-col gap-1">
-              <FieldHint>
-                Urutan nama menentukan urutan penulis. Nama yang ditulis paling awal menjadi Penulis 1 (ketua), nama berikutnya Penulis 2, Penulis 3, dan seterusnya.
-              </FieldHint>
-              <FieldHint>Pisahkan setiap nama dengan titik koma (;). Contoh: Penulis A; Penulis B; Penulis C</FieldHint>
+              {modeEdit ? (
+                <FieldHint>Susunan tim hanya ditampilkan di sini; perubahan tim belum didukung.</FieldHint>
+              ) : (
+                <>
+                  <FieldHint>
+                    Urutan nama menentukan urutan penulis. Nama yang ditulis paling awal menjadi Penulis 1 (ketua), nama berikutnya Penulis 2, Penulis 3, dan seterusnya.
+                  </FieldHint>
+                  <FieldHint>Pisahkan setiap nama dengan titik koma (;). Contoh: Penulis A; Penulis B; Penulis C</FieldHint>
+                </>
+              )}
             </div>
 
-            {duplikat.length > 0 && (
+            {!modeEdit && duplikat.length > 0 && (
               <p role="alert" className="pt-1 text-[13px] font-medium text-[#ba1a1a]">
                 Nama ganda: {duplikat.join(", ")}. Tulis setiap nama satu kali.
               </p>
             )}
-            {kebanyakan && (
+            {!modeEdit && kebanyakan && (
               <p role="alert" className="pt-1 text-[13px] font-medium text-[#ba1a1a]">
                 Penulis maksimal {PENULIS_MAKS} orang.
               </p>
@@ -423,11 +443,11 @@ export function FormulirKegiatan({ jenis, namaPenulisUtama, draftKey, kembaliHre
           {submitting ? (
             <>
               <Loader2 className="size-3.5 animate-spin" aria-hidden />
-              Mengajukan...
+              Menyimpan...
             </>
           ) : (
             <>
-              Ajukan Verifikasi
+              {modeEdit ? "Simpan Perubahan" : "Simpan Pengabdian"}
               <Send className="size-3.5" aria-hidden />
             </>
           )}
