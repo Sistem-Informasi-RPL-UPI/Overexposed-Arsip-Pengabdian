@@ -13,13 +13,20 @@ export type KegiatanFilters = {
   tahun?: number;
   skema?: string;
   dosenId?: number; // kosong = semua dosen
+  // Tanpa dosenId: true = hanya kegiatan yang punya anggota dosen terdaftar (dipakai halaman Pengabdian,
+  // aturan sama dengan dashboard Tridharma). Default false = perilaku lama (dipakai halaman Penelitian).
+  hanyaAdaDosen?: boolean;
   page: number;
 };
 
 function buildWhere(f: Omit<KegiatanFilters, "page">) {
   return {
     jenis: f.jenis,
-    ...(f.dosenId ? { anggota: { some: { dosen_id: f.dosenId } } } : {}),
+    ...(f.dosenId
+      ? { anggota: { some: { dosen_id: f.dosenId } } }
+      : f.hanyaAdaDosen
+        ? { anggota: { some: { dosen_id: { not: null } } } }
+        : {}),
     ...(f.tahun ? { tahun: f.tahun } : {}),
     ...(f.skema ? { skema: f.skema } : {}),
     ...(f.q ? { judul: { contains: f.q, mode: "insensitive" as const } } : {}),
@@ -29,7 +36,7 @@ function buildWhere(f: Omit<KegiatanFilters, "page">) {
 export async function getKegiatanList(f: KegiatanFilters) {
   const where = buildWhere(f);
   // Cakupan tanpa filter (untuk grafik, total, dan isi dropdown)
-  const scope = buildWhere({ jenis: f.jenis, dosenId: f.dosenId });
+  const scope = buildWhere({ jenis: f.jenis, dosenId: f.dosenId, hanyaAdaDosen: f.hanyaAdaDosen });
 
   const [total, items, perTahun, skemaList, dosen] = await Promise.all([
     db.kegiatan.count({ where }),

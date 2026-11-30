@@ -62,7 +62,9 @@ export async function hapusPenelitian(kegiatanId: number): Promise<HasilAksi> {
       if (sisaDosen === 0) {
         // anggota non-dosen (mis. mahasiswa) ikut dibersihkan supaya tidak jadi data yatim
         await tx.kegiatanAnggota.deleteMany({ where: { kegiatan_id: kegiatanId } });
-        await tx.kegiatan.delete({ where: { id: kegiatanId } });
+        // select { id } wajib: tanpa select Prisma mengembalikan SEMUA kolom (termasuk `status`)
+        // dan gagal (P2022) di database yang belum punya kolom itu.
+        await tx.kegiatan.delete({ where: { id: kegiatanId }, select: { id: true } });
       }
     });
   } catch (err) {
@@ -108,6 +110,7 @@ export async function ubahPenelitian(kegiatanId: number, d: DataUbahPenelitian):
     await db.kegiatan.update({
       where: { id: kegiatanId },
       data: { judul, tahun: d.tahun, skema, sumber_dana: sumberDana, dana_nominal: d.dana },
+      select: { id: true },
     });
   } catch (err) {
     console.error("Gagal mengubah penelitian:", err);
@@ -190,7 +193,6 @@ export async function tambahPenelitian(d: DataTambahPenelitian): Promise<HasilAk
               skema,
               sumber_dana: sumberDana,
               dana_nominal: d.dana,
-              status: null, // tanpa alur persetujuan
             },
             select: { id: true },
           })
