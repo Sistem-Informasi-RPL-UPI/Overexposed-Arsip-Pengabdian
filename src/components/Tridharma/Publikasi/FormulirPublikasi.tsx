@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import InputPenulis, { parsePenulis } from "@/components/Tridharma/InputPenulis";
+import { toastTambah } from "@/components/Tridharma/toast-tambah";
 
 const JENIS = ["Jurnal", "Conference Proceeding", "Prosiding", "Buku Chapter"];
 const AKREDITASI = [
@@ -177,6 +178,7 @@ export default function FormulirPublikasi({
       setMengirim(false);
 
       if (!awal) {
+        toastTambah(body, "Publikasi berhasil disimpan.");
         router.push("/tridharma/publikasi");
         router.refresh();
       } else {

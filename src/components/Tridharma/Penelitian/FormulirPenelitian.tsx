@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import InputPenulis, { parsePenulis } from "@/components/Tridharma/InputPenulis";
+import { toastTambah } from "@/components/Tridharma/toast-tambah";
 
 type Anggota = { tipe: "Dosen" | "Mahasiswa"; nama: string };
 
@@ -156,6 +157,7 @@ export default function FormulirPenelitian({
       setMengirim(false);
 
       if (!awal) {
+        toastTambah(body, "Penelitian berhasil disimpan.");
         router.push(backHref);
         router.refresh();
       } else {

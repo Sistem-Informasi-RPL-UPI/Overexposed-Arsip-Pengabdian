@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import InputPenulis from "@/components/Tridharma/InputPenulis";
 import {
   JUDUL_MAKS,
   PENULIS_MAKS,
@@ -27,6 +28,7 @@ import {
   parsePenulis,
   tampilDana,
 } from "@/lib/kegiatan-form";
+import { toastTambah } from "@/components/Tridharma/toast-tambah";
 
 type Nilai = {
   judul: string;
@@ -226,7 +228,6 @@ export function FormulirKegiatan({
     [nilai.penulis],
   );
   const kebanyakan = penulis.length > PENULIS_MAKS;
-  const penulisBermasalah = duplikat.length > 0 || kebanyakan;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -294,6 +295,7 @@ export function FormulirKegiatan({
           // abaikan
         }
       }
+      toastTambah(body, "Pengabdian berhasil disimpan.");
       router.push(kembali);
       router.refresh();
     } catch {
@@ -482,68 +484,14 @@ export function FormulirKegiatan({
             disabled={submitting}
             className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0"
           >
-            <RequiredLabel htmlFor="penulis">Penulis / Tim</RequiredLabel>
-            <Input
-              id="penulis"
-              name="penulis"
-              required
-              value={nilai.penulis}
-              onChange={(e) => ubah("penulis", e.target.value)}
-              aria-describedby="penulis-bantuan"
-              aria-invalid={penulisBermasalah || undefined}
-              placeholder="Penulis A; Penulis B; Penulis C"
+            <InputPenulis
+              nilai={nilai.penulis}
+              onChange={(v) => ubah("penulis", v)}
+              periksa
+              jarak="mt-0"
               className={inputClass}
+              catatan="Nama pertama dicatat sebagai ketua. Pastikan nama Anda sesuai profil dosen SINTA tercantum di dalam tim."
             />
-
-            <div id="penulis-bantuan" className="flex flex-col gap-1">
-              <FieldHint>
-                Urutan nama menentukan urutan penulis. Nama pertama menjadi
-                Penulis 1 (ketua), nama berikutnya Penulis 2, dst. Pastikan nama
-                Anda sesuai profil dosen SINTA tercantum di dalam tim.
-              </FieldHint>
-              <FieldHint>
-                Pisahkan setiap nama dengan titik koma (;). Contoh: Penulis A;
-                Penulis B; Penulis C
-              </FieldHint>
-            </div>
-
-            {duplikat.length > 0 && (
-              <p
-                role="alert"
-                className="pt-1 text-[13px] font-medium text-[#ba1a1a]"
-              >
-                Nama ganda: {duplikat.join(", ")}. Tulis setiap nama satu kali.
-              </p>
-            )}
-            {kebanyakan && (
-              <p
-                role="alert"
-                className="pt-1 text-[13px] font-medium text-[#ba1a1a]"
-              >
-                Penulis maksimal {PENULIS_MAKS} orang.
-              </p>
-            )}
-
-            {penulis.length > 0 && (
-              <ol
-                aria-label="Urutan penulis"
-                className="m-0 mt-3 flex list-none flex-col gap-2 p-0"
-              >
-                {penulis.map((p, i) => (
-                  <li
-                    key={p.normal}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-[#ececf3] px-4 py-3"
-                  >
-                    <span className="min-w-0 break-words text-sm font-semibold text-[#131b2e]">
-                      {p.nama}
-                    </span>
-                    <span className="shrink-0 rounded-md bg-[#8dccf1]/60 px-2.5 py-0.5 text-xs font-bold text-[#00288e]">
-                      Penulis {i + 1}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
           </fieldset>
         </section>
       </div>

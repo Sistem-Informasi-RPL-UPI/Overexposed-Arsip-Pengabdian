@@ -5,10 +5,7 @@ import { redirect } from "next/navigation";
 import FormulirBuku from "@/components/Tridharma/Buku/FormulirBuku";
 import { getTridharmaPermissions } from "@/lib/rbac";
 import { getSession } from "@/lib/session";
-import {
-  apiGetDaftarDosen,
-  apiGetProfilDosen,
-} from "@/lib/tridarma-api-client";
+import { apiGetProfilDosen } from "@/lib/tridarma-api-client";
 
 export const metadata: Metadata = {
   title: "Formulir Data Buku | Sistem Informasi RPL",
@@ -33,24 +30,11 @@ async function KontenTambahBuku() {
   }
 
   const dosenId = session.dosen_id;
-  const [profil, daftarDosen] = await Promise.all([
-    apiGetProfilDosen(dosenId),
-    apiGetDaftarDosen(),
-  ]);
+  const profil = await apiGetProfilDosen(dosenId);
 
   return (
     <FormulirBuku
-      ketua={{
-        nama: profil?.nama ?? session.name,
-        sintaId: profil?.sinta_id ?? null,
-      }}
-      daftarDosen={daftarDosen
-        .filter((d) => d.id !== dosenId && d.nama !== null)
-        .map((d) => ({
-          id: d.id,
-          nama: d.nama as string,
-          sintaId: d.sinta_id,
-        }))}
+      namaSaya={profil?.nama ?? session.name}
       draftKey={`draf-buku:${session.sub}`}
     />
   );

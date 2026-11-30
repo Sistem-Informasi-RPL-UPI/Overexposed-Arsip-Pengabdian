@@ -5,10 +5,7 @@ import { redirect } from "next/navigation";
 import FormulirHki from "@/components/Tridharma/Hki/FormulirHki";
 import { getTridharmaPermissions } from "@/lib/rbac";
 import { getSession } from "@/lib/session";
-import {
-  apiGetDaftarDosen,
-  apiGetProfilDosen,
-} from "@/lib/tridarma-api-client";
+import { apiGetProfilDosen } from "@/lib/tridarma-api-client";
 
 export const metadata: Metadata = {
   title: "Formulir Data HKI | Sistem Informasi RPL",
@@ -33,25 +30,12 @@ async function KontenTambahHki() {
   }
 
   const dosenId = session.dosen_id;
-  const [profil, daftarDosen] = await Promise.all([
-    apiGetProfilDosen(dosenId),
-    apiGetDaftarDosen(),
-  ]);
+  const profil = await apiGetProfilDosen(dosenId);
 
   return (
     <FormulirHki
-      ketua={{
-        nama: profil?.nama ?? session.name,
-        sintaId: profil?.sinta_id ?? null,
-      }}
+      namaSaya={profil?.nama ?? session.name}
       programStudi={profil?.departemen ?? undefined}
-      daftarDosen={daftarDosen
-        .filter((d) => d.id !== dosenId && d.nama !== null)
-        .map((d) => ({
-          id: d.id,
-          nama: d.nama as string,
-          sintaId: d.sinta_id,
-        }))}
       draftKey={`draf-hki:${session.sub}`}
     />
   );
