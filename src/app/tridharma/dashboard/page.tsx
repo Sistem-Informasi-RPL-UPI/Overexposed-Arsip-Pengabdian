@@ -7,11 +7,13 @@ import {
   BookCopy,
   BookOpen,
   Microscope,
+  Plus,
   Users,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { getSession } from "@/lib/session";
+import { getTridharmaPermissions } from "@/lib/rbac";
 import { resolveTridharmaScope } from "@/lib/tridharma-scope";
 import {
   getDaftarDosen,
@@ -19,62 +21,53 @@ import {
   getTridharmaDashboard,
   semesterSekarang,
 } from "@/lib/tridharma-dashboard";
+import DataTable, { type DataTableColumn } from "@/components/Arsip/DataTable";
 import StatCard from "@/components/Tridharma/Dashboard/StatCard";
 import DaftarDosen from "@/components/Tridharma/DaftarDosen";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  firstParam,
+  tridharmaCardClass,
+  type TridharmaSearchParams,
+} from "@/components/Tridharma/TridharmaPageComponents";
+import { buttonVariants } from "@/components/ui/button";
 
-/* ---------- Konfigurasi ---------- */
-
-// Tujuan saat nama dosen diklik: dashboard ini lagi, tapi khusus dosen yang dipilih
 const BASE_PATH = "/tridharma/dashboard";
 const HREF_DOSEN = `${BASE_PATH}?dosen=`;
 
-type SearchParams = Record<string, string | string[] | undefined>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+type AktivitasItem = Awaited<
+  ReturnType<typeof getTridharmaDashboard>
+>["aktivitas"][number];
 
 const kategoriStyle: Record<string, { badge: string; dot: string }> = {
-  Penelitian: { badge: "bg-[var(--color-tint-secondary)] text-[var(--color-primary-strong)]", dot: "bg-[var(--color-primary-strong)]" },
-  Pengabdian: { badge: "bg-[var(--color-tint-sky)] text-[var(--color-text-ink)]", dot: "bg-[var(--color-secondary)]" },
-  Buku: { badge: "bg-[var(--color-tint-accent)] text-[var(--color-warning-text)]", dot: "bg-[var(--color-accent)]" },
+  Penelitian: {
+    badge:
+      "bg-[var(--color-tint-secondary)] text-[var(--color-primary-strong)]",
+    dot: "bg-[var(--color-primary-strong)]",
+  },
+  Pengabdian: {
+    badge: "bg-[var(--color-tint-sky)] text-[var(--color-text-ink)]",
+    dot: "bg-[var(--color-secondary)]",
+  },
+  Buku: {
+    badge: "bg-[var(--color-tint-accent)] text-[var(--color-warning-text)]",
+    dot: "bg-[var(--color-accent)]",
+  },
 };
 
-const cardClass = "overflow-hidden rounded-xl bg-[var(--color-bg-surface)] shadow-sm";
-
-/* ---------- Sub-komponen ---------- */
-
-// Subheader kartu, sama seperti "Data Rekapitulasi Berkas Arsip"
-function CardHeader({ icon: Icon, title, desc }: { icon: typeof Users; title: string; desc?: string }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--color-tint-primary)] px-4 py-3">
-      <div className="flex items-center gap-2">
-        <Icon className="size-[14px] text-[var(--color-primary-strong)]" aria-hidden />
-        <h2 className="text-base font-bold leading-6 text-[var(--color-text-ink)]">{title}</h2>
-      </div>
-      {desc && <p className="text-[13px] leading-[18px] text-[var(--color-text-secondary)]">{desc}</p>}
-    </div>
-  );
-}
-
-/* ---------- Bagian yang butuh data (async) ---------- */
-
-async function DashboardContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  // Tandai halaman ini dinamis (dipakai karena membaca tanggal hari ini)
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams: Promise<TridharmaSearchParams>;
+}) {
   await connection();
   const sp = await searchParams;
   const session = await getSession();
+  const perms = getTridharmaPermissions(session);
   const nama = session?.name ?? "Pengguna";
   const semester = semesterSekarang();
 
-  // Dosen & Kaprodi: data milik sendiri. Role lain: gabungan semua dosen,
-  // sampai salah satu dosen dipilih (?dosen=ID) → tampil khusus dosen itu saja.
-  const { personal, dosenId, belumTerhubung, milikSendiri } = resolveTridharmaScope(session, first(sp.dosen));
+  const { personal, dosenId, belumTerhubung, milikSendiri } =
+    resolveTridharmaScope(session, firstParam(sp.dosen));
   const lihatDosenLain = dosenId !== undefined && !milikSendiri;
 
   const [dataRaw, daftarSemua, profil] = await Promise.all([
@@ -83,16 +76,33 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<Search
     dosenId !== undefined ? getDosenProfil(dosenId) : null,
   ]);
 
-  // Dosen yang login tidak perlu muncul di daftar (datanya sudah tampil sebagai miliknya)
   const daftarDosen = daftarSemua.filter((d) => d.id !== session?.dosen_id);
 
   const dosenTidakAda = dosenId !== undefined && !profil;
   const data = dosenTidakAda ? null : dataRaw;
 
   const stats = data && [
-    { icon: Microscope, label: "Penelitian", total: `${data.penelitian} Total`, value: String(data.penelitian), unit: "Kegiatan" },
-    { icon: BadgeCheck, label: "IPRS Pengabdian", total: `${data.iprs} Total`, value: String(data.iprs), unit: "Berkas" },
-    { icon: Users, label: "Pengabdian (PkM)", total: `${data.pengabdian} Total`, value: String(data.pengabdian), unit: "Program" },
+    {
+      icon: Microscope,
+      label: "Penelitian",
+      total: `${data.penelitian} Total`,
+      value: String(data.penelitian),
+      unit: "Kegiatan",
+    },
+    {
+      icon: BadgeCheck,
+      label: "IPRS Pengabdian",
+      total: `${data.iprs} Total`,
+      value: String(data.iprs),
+      unit: "Berkas",
+    },
+    {
+      icon: Users,
+      label: "Pengabdian (PkM)",
+      total: `${data.pengabdian} Total`,
+      value: String(data.pengabdian),
+      unit: "Program",
+    },
     {
       icon: BookOpen,
       label: "Publikasi Ilmiah",
@@ -101,7 +111,61 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<Search
       unit: "Artikel",
       notes: [`Kuartil Q1/Q2 (${data.publikasiQ12})`],
     },
-    { icon: BookCopy, label: "Buku & Monograf", total: `${data.buku} Total`, value: String(data.buku), unit: "Judul" },
+    {
+      icon: BookCopy,
+      label: "Buku & Monograf",
+      total: `${data.buku} Total`,
+      value: String(data.buku),
+      unit: "Judul",
+    },
+  ];
+
+  const columns: DataTableColumn<AktivitasItem>[] = [
+    {
+      key: "judul",
+      header: "Judul Kegiatan / Berkas",
+      cellClassName:
+        "whitespace-normal py-5 pr-6 text-sm font-semibold leading-5 text-[var(--color-text-ink)]",
+      render: (a) => (
+        <>
+          {a.judul}
+          {a.detail && (
+            <span className="block text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
+              {a.detail}
+            </span>
+          )}
+        </>
+      ),
+    },
+    {
+      key: "kategori",
+      header: "Kategori",
+      render: (a) => {
+        const style = kategoriStyle[a.kategori] ?? {
+          badge: "bg-[#eaedff] text-[#444653]",
+          dot: "bg-[#757684]",
+        };
+        return (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold leading-[14px] tracking-[0.44px]",
+              style.badge,
+            )}
+          >
+            <span className={cn("size-1.5 rounded-full", style.dot)} />
+            {a.kategori}
+          </span>
+        );
+      },
+    },
+    {
+      key: "tahun",
+      header: "Tahun",
+      headerClassName: "w-[110px]",
+      cellClassName:
+        "text-xs font-semibold leading-4 tracking-[0.24px] text-[var(--color-text-ink)]",
+      render: (a) => a.tahun ?? "-",
+    },
   ];
 
   return (
@@ -119,7 +183,8 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<Search
             <>Tridharma {profil?.nama ?? "Dosen"}</>
           ) : (
             <>
-              {personal ? "Selamat Datang kembali" : "Selamat Datang"}, {nama} <span aria-hidden>👋</span>
+              {personal ? "Selamat Datang kembali" : "Selamat Datang"}, {nama}{" "}
+              <span aria-hidden>👋</span>
             </>
           )}
         </h1>
@@ -129,7 +194,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<Search
             : personal
               ? "Portal Pelaporan Tridharma Dosen Prodi Rekayasa Perangkat Lunak UPI"
               : "Ringkasan Tridharma seluruh dosen Prodi Rekayasa Perangkat Lunak UPI"}{" "}
-          — {semester}.
+          · {semester}.
           {personal && lihatDosenLain && (
             <>
               {" · "}
@@ -156,13 +221,17 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<Search
               Lihat publikasi
             </Link>
           )}
-
         </div>
       </section>
 
       {/* Kartu statistik */}
       {belumTerhubung || !data || !stats ? (
-        <section className={cn(cardClass, "p-6 text-sm text-[var(--color-text-secondary)]")}>
+        <section
+          className={cn(
+            tridharmaCardClass,
+            "p-6 text-sm text-[var(--color-text-secondary)]",
+          )}
+        >
           {dosenTidakAda
             ? "Dosen yang dipilih tidak ditemukan. Pilih dosen lain dari daftar dosen."
             : "Akun ini belum terhubung ke data dosen, jadi statistik pribadi belum bisa ditampilkan."}
@@ -178,7 +247,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<Search
         </section>
       )}
 
-      {/* Pilih dosen: tampil untuk SEMUA role (Dosen/Kaprodi tetap bisa melihat dosen lain) */}
+      {/* Pilih dosen */}
       <DaftarDosen
         dosen={daftarDosen}
         hrefBase={HREF_DOSEN}
@@ -187,75 +256,49 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<Search
 
       {/* Aktivitas terbaru */}
       {data && (
-        <section className={cardClass}>
-          <CardHeader
-            icon={Activity}
-            title="Aktivitas Terbaru"
-            desc={
-              dosenId === undefined
+        <DataTable
+          minWidthClassName="min-w-[640px]"
+          icon={
+            <Activity
+              className="size-4 text-[var(--color-primary-strong)]"
+              aria-hidden
+            />
+          }
+          title="Aktivitas Terbaru"
+          headerActions={
+            <p className="text-[13px] leading-[18px] text-[var(--color-text-secondary)]">
+              {dosenId === undefined
                 ? "Kegiatan dan buku terbaru dari seluruh dosen"
                 : milikSendiri
                   ? "Kegiatan dan buku milik kamu"
-                  : `Kegiatan dan buku ${profil?.nama ?? "dosen ini"}`
-            }
-          />
-          <Table className="min-w-[640px]">
-            <TableHeader className="bg-[var(--color-tint-primary)] [&_tr]:border-0">
-              <TableRow className="border-0 hover:bg-transparent">
-                {["Judul Kegiatan / Berkas", "Kategori", "Tahun"].map((h, i) => (
-                  <TableHead
-                    key={h}
-                    className={cn(
-                      "h-auto px-4 py-[22px] text-xs font-semibold uppercase leading-4 tracking-[0.6px] text-[var(--color-text-secondary)]",
-                      i === 0 && "pr-6",
-                      i === 2 && "w-[110px]"
-                    )}
-                  >
-                    {h}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.aktivitas.length === 0 && (
-                <TableRow className="border-0 hover:bg-transparent">
-                  <TableCell colSpan={3} className="py-12 text-center text-sm text-[var(--color-text-secondary)]">
-                    Belum ada aktivitas tercatat.
-                  </TableCell>
-                </TableRow>
-              )}
-              {data.aktivitas.map((a) => {
-                const style = kategoriStyle[a.kategori];
-                return (
-                  <TableRow key={`${a.kategori}-${a.judul}`} className="h-[60px] border-0">
-                    <TableCell className="whitespace-normal py-5 pr-6 text-sm font-semibold leading-5 text-[var(--color-text-ink)]">
-                      {a.judul}
-                      {a.detail && (
-                        <span className="block text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
-                          {a.detail}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="px-4">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold leading-[14px] tracking-[0.44px]",
-                          style.badge
-                        )}
-                      >
-                        <span className={cn("size-1.5 rounded-full", style.dot)} />
-                        {a.kategori}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 text-xs font-semibold leading-4 tracking-[0.24px] text-[var(--color-text-ink)]">
-                      {a.tahun ?? "-"}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </section>
+                  : `Kegiatan dan buku ${profil?.nama ?? "dosen ini"}`}
+            </p>
+          }
+          columns={columns}
+          data={data.aktivitas}
+          getRowKey={(a, idx) => `${a.kategori}-${a.judul}-${idx}`}
+          emptyState={{
+            icon: <Activity className="size-6" aria-hidden />,
+            title: "Belum ada aktivitas Tridharma tercatat",
+            description:
+              perms.canCreate && milikSendiri
+                ? "Tambahkan data penelitian, pengabdian, atau buku pertama Anda agar muncul pada ringkasan aktivitas ini."
+                : "Kegiatan penelitian, pengabdian, dan buku yang tercatat akan tampil di sini.",
+            action:
+              perms.canCreate && milikSendiri ? (
+                <Link
+                  href="/tridharma/penelitian/formulir"
+                  className={cn(
+                    buttonVariants(),
+                    "h-auto min-h-[40px] gap-2 rounded-lg bg-[var(--color-primary-strong)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--color-primary)]",
+                  )}
+                >
+                  <Plus className="size-3.5" aria-hidden />
+                  Tambah Penelitian Pertama
+                </Link>
+              ) : undefined,
+          }}
+        />
       )}
     </>
   );
@@ -271,9 +314,11 @@ function DashboardSkeleton() {
   );
 }
 
-/* ---------- Halaman ---------- */
-
-export default function TridharmaDashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+export default function TridharmaDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<TridharmaSearchParams>;
+}) {
   return (
     <div className="flex flex-col gap-4 pb-6">
       <div className="flex flex-col gap-6 px-6 pt-4">

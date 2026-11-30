@@ -37,6 +37,8 @@ export interface DataTablePaginationProps {
   total: number;
   itemLabel?: string;
   disabled?: boolean;
+  /** Elemen tambahan di sebelah kiri teks "Menampilkan X - Y dari Z" (mis. pilihan pageSize) */
+  extraLeft?: React.ReactNode;
   /** Gunakan di Server Component untuk navigasi berbasis Link */
   buildHref?: (page: number) => string;
   /** Gunakan di Client Component untuk navigasi berbasis state */
@@ -98,6 +100,7 @@ function DataTablePagination({
   total,
   itemLabel = "data",
   disabled = false,
+  extraLeft,
   buildHref,
   onPageChange,
 }: DataTablePaginationProps) {
@@ -110,14 +113,25 @@ function DataTablePagination({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eaedff] bg-[#f2f3ff]/60 px-6 py-3.5">
-      <p className="text-[13px] leading-4.5 text-[#444653]">
-        Menampilkan{" "}
-        <span className="font-semibold text-[#131b2e]">
-          {from} - {to}
-        </span>{" "}
-        dari <span className="font-semibold text-[#131b2e]">{total}</span>{" "}
-        {itemLabel}
-      </p>
+      <div className="flex flex-wrap items-center gap-3 text-[13px] leading-4.5 text-[#444653]">
+        <p>
+          Menampilkan{" "}
+          <span className="font-semibold text-[#131b2e]">
+            {from} - {to}
+          </span>{" "}
+          dari <span className="font-semibold text-[#131b2e]">{total}</span>{" "}
+          {itemLabel}
+        </p>
+        {extraLeft && (
+          <>
+            <span
+              className="size-1 rounded-full bg-[#757684]"
+              aria-hidden
+            />
+            {extraLeft}
+          </>
+        )}
+      </div>
 
       <nav aria-label="Navigasi halaman" className="flex items-center gap-1">
         {buildHref ? (

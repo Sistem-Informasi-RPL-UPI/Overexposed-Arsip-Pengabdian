@@ -3,21 +3,35 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, CircleCheck, Trash2 } from "lucide-react";
+
 import { cn } from "@/lib/utils";
-import { hapusHki } from "@/app/tridharma/hki/actions";
 
 type Tahap = "tutup" | "tanya" | "proses" | "sukses";
 
 const SUKSES_MS = 1600;
 
-// Tombol hapus + pop-up konfirmasi dan pop-up sukses (sama dengan HapusPengabdianButton di halaman Pengabdian)
-export default function HapusHkiButton({ id, judul }: { id: number; judul: string }) {
+export interface HapusTridharmaButtonProps {
+  id: number;
+  judul: string;
+  /** Nama entitas dalam huruf kecil/singkatan untuk label dialog, mis. "publikasi", "penelitian", "pengabdian", "HKI", "buku" */
+  entityLabel: string;
+  /** Nama entitas dengan huruf awal kapital untuk pesan sukses, mis. "Publikasi", "Penelitian", "Pengabdian", "HKI", "Buku" */
+  entityTitle: string;
+  onDeleteAction: (id: number) => Promise<{ ok: boolean; pesan: string }>;
+}
+
+export default function HapusTridharmaButton({
+  id,
+  judul,
+  entityLabel,
+  entityTitle,
+  onDeleteAction,
+}: HapusTridharmaButtonProps) {
   const router = useRouter();
   const dialogRef = React.useRef<HTMLDialogElement>(null);
   const [tahap, setTahap] = React.useState<Tahap>("tutup");
   const [galat, setGalat] = React.useState<string | null>(null);
 
-  // <dialog> bawaan HTML: otomatis ada backdrop, fokus terkunci di dalam, dan bisa ditutup dengan Esc
   React.useEffect(() => {
     const d = dialogRef.current;
     if (!d) return;
@@ -28,18 +42,16 @@ export default function HapusHkiButton({ id, judul }: { id: number; judul: strin
     }
   }, [tahap]);
 
-  // Pop-up sukses menutup sendiri, lalu daftar disegarkan (baris yang dihapus hilang)
+  const selesai = React.useCallback(() => {
+    setTahap("tutup");
+    router.refresh();
+  }, [router]);
+
   React.useEffect(() => {
     if (tahap !== "sukses") return;
     const t = window.setTimeout(selesai, SUKSES_MS);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tahap]);
-
-  function selesai() {
-    setTahap("tutup");
-    router.refresh();
-  }
+  }, [tahap, selesai]);
 
   function buka() {
     setGalat(null);
@@ -48,7 +60,7 @@ export default function HapusHkiButton({ id, judul }: { id: number; judul: strin
 
   async function konfirmasi() {
     setTahap("proses");
-    const hasil = await hapusHki(id);
+    const hasil = await onDeleteAction(id);
     if (hasil.ok) {
       setTahap("sukses");
     } else {
@@ -62,25 +74,22 @@ export default function HapusHkiButton({ id, judul }: { id: number; judul: strin
       <button
         type="button"
         onClick={buka}
-        aria-label={`Hapus HKI: ${judul}`}
+        aria-label={`Hapus ${entityLabel}: ${judul}`}
         title="Hapus"
         className="flex size-8 items-center justify-center rounded-lg text-[var(--color-danger-solid)] hover:bg-[var(--color-danger-bg)]"
       >
-        <Trash2 className="size-5" aria-hidden />
+        <Trash2 className="size-4.5" aria-hidden />
       </button>
 
-      {/* whitespace-normal: <dialog> mewarisi `whitespace-nowrap` dari sel tabel, tanpa ini teksnya meluber */}
       <dialog
         ref={dialogRef}
-        aria-labelledby={`hapus-judul-${id}`}
+        aria-labelledby={`hapus-judul-${entityLabel}-${id}`}
         onCancel={(e) => {
-          // Esc: tidak boleh menutup saat sedang menghapus
           e.preventDefault();
           if (tahap === "tanya") setTahap("tutup");
           else if (tahap === "sukses") selesai();
         }}
         onClick={(e) => {
-          // klik area gelap di luar kartu
           if (e.target === dialogRef.current) {
             if (tahap === "tanya") setTahap("tutup");
             else if (tahap === "sukses") selesai();
@@ -90,19 +99,36 @@ export default function HapusHkiButton({ id, judul }: { id: number; judul: strin
       >
         {tahap === "sukses" ? (
           <div className="flex flex-col items-center gap-3 px-6 py-7 text-center">
-            <CircleCheck className="size-12 text-[var(--color-success-text)]" strokeWidth={1.5} aria-hidden />
-            <p id={`hapus-judul-${id}`} role="status" className="text-base font-semibold leading-6">
-              HKI berhasil dihapus!
+            <CircleCheck
+              className="size-12 text-[var(--color-success-text)]"
+              strokeWidth={1.5}
+              aria-hidden
+            />
+            <p
+              id={`hapus-judul-${entityLabel}-${id}`}
+              role="status"
+              className="text-base font-semibold leading-6"
+            >
+              {entityTitle} berhasil dihapus!
             </p>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-4 px-6 py-6 text-center">
-            <CircleAlert className="size-12 text-[var(--color-danger-solid)]" strokeWidth={1.5} aria-hidden />
+            <CircleAlert
+              className="size-12 text-[var(--color-danger-solid)]"
+              strokeWidth={1.5}
+              aria-hidden
+            />
             <div className="w-full">
-              <p id={`hapus-judul-${id}`} className="text-base font-semibold leading-6">
-                Apakah Anda yakin untuk menghapus HKI ini?
+              <p
+                id={`hapus-judul-${entityLabel}-${id}`}
+                className="text-base font-semibold leading-6"
+              >
+                Apakah Anda yakin untuk menghapus {entityLabel} ini?
               </p>
-              <p className="mt-1.5 line-clamp-2 text-xs leading-4 text-[var(--color-text-secondary)]">{judul}</p>
+              <p className="mt-1.5 line-clamp-2 text-xs leading-4 text-[var(--color-text-secondary)]">
+                {judul}
+              </p>
               {galat && (
                 <p
                   role="alert"
@@ -126,7 +152,7 @@ export default function HapusHkiButton({ id, judul }: { id: number; judul: strin
                 onClick={konfirmasi}
                 disabled={tahap === "proses"}
                 className={cn(
-                  "h-10 rounded-lg bg-[var(--color-danger-solid)] text-sm font-semibold text-[var(--color-text-inverse)] shadow-[0_1px_3px_rgba(11,42,76,0.25)] hover:opacity-90 disabled:opacity-60"
+                  "h-10 rounded-lg bg-[var(--color-danger-solid)] text-sm font-semibold text-[var(--color-text-inverse)] shadow-[0_1px_3px_rgba(11,42,76,0.25)] hover:opacity-90 disabled:opacity-60",
                 )}
               >
                 {tahap === "proses" ? "Menghapus..." : "Hapus"}
