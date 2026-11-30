@@ -83,14 +83,14 @@ export async function tambahKegiatan(args: {
 
   const ada = await db.kegiatan.findUnique({
     where: { kunci },
-    select: { id: true, judul: true, sumber: true, anggota: { select: { nama_normal: true, dosen_id: true } } },
+    select: { id: true, judul: true, sumber: true, anggota: { select: { nama_normal: true, dosen_id: true, peran: true } } },
   });
 
   if (ada) {
     const sudahTertaut = ada.anggota.some((a) => a.dosen_id === pengguna.dosenId);
-    if (ada.sumber !== SUMBER_MANUAL || sudahTertaut) return galat(409, PESAN_KEGIATAN_DUPLIKAT);
+    if (sudahTertaut) return galat(409, PESAN_KEGIATAN_DUPLIKAT);
 
-    // Duplikat dengan data manual dosen lain: tautkan otomatis tanpa mengubah isi kegiatan.
+    // Data yang sama sudah ada (sinta atau manual): tautkan otomatis. Kolom kegiatan tidak diubah.
     const barisSaya = ada.anggota.find((a) => a.nama_normal === identitas.namaNormal);
     if (barisSaya && barisSaya.dosen_id !== null) return galat(409, PESAN_KEGIATAN_DUPLIKAT);
 
@@ -100,14 +100,21 @@ export async function tambahKegiatan(args: {
         data: { dosen_id: pengguna.dosenId },
       });
     } else {
-      await db.kegiatanAnggota.create({
-        data: {
-          kegiatan_id: ada.id,
-          nama: saya.nama,
-          nama_normal: saya.nama_normal,
-          peran: saya.peran,
-          dosen_id: pengguna.dosenId,
-        },
+      // Nama baru di tim: kegiatan menjadi manual, dan tidak boleh ada ketua kedua.
+      const peran = ada.anggota.some((a) => a.peran === "ketua") ? "anggota" : saya.peran;
+      await db.$transaction(async (tx) => {
+        await tx.kegiatanAnggota.create({
+          data: {
+            kegiatan_id: ada.id,
+            nama: saya.nama,
+            nama_normal: saya.nama_normal,
+            peran,
+            dosen_id: pengguna.dosenId,
+          },
+        });
+        if (ada.sumber !== SUMBER_MANUAL) {
+          await tx.kegiatan.update({ where: { id: ada.id }, data: { sumber: SUMBER_MANUAL } });
+        }
       });
     }
 

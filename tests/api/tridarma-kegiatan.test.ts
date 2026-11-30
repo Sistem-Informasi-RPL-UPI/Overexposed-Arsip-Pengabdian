@@ -330,13 +330,29 @@ describe("POST /api/tridarma/kegiatan", () => {
       expect(mocks.db.kegiatanAnggota.create).not.toHaveBeenCalled();
     });
 
-    it("duplikat dengan data sinta: 409 'Kegiatan ini sudah ada di data.'", async () => {
-      state.byKunci = ada("sinta", [{ nama_normal: "orang lain", dosen_id: 3 }]);
+    it("data sinta, nama belum ada di tim: ditautkan sebagai anggota dan menjadi manual", async () => {
+      state.byKunci = { ...ada("sinta", []), anggota: [{ nama_normal: "orang lain", dosen_id: 3, peran: "ketua" }] };
+      const res = await post(BODY_VALID);
+      expect(res.status).toBe(200);
+      // pengguna menulis dirinya paling depan, tetapi kegiatan sudah punya ketua
+      expect(mocks.db.kegiatanAnggota.create.mock.calls[0][0].data.peran).toBe("anggota");
+      expect(mocks.db.kegiatan.update).toHaveBeenCalledWith({ where: { id: 55 }, data: { sumber: "manual" } });
+      expect(mocks.db.kegiatan.create).not.toHaveBeenCalled();
+    });
+
+    it("data sinta, nama sudah ada tanpa dosen_id: hanya ditautkan, sumber tetap sinta", async () => {
+      state.byKunci = ada("sinta", [{ nama_normal: "dosen penguji", dosen_id: null }]);
+      expect((await post(BODY_VALID)).status).toBe(200);
+      expect(mocks.db.kegiatanAnggota.update).toHaveBeenCalledTimes(1);
+      expect(mocks.db.kegiatan.update).not.toHaveBeenCalled();
+    });
+
+    it("data sinta yang sudah tertaut ke pengguna: 409", async () => {
+      state.byKunci = ada("sinta", [{ nama_normal: "dosen penguji", dosen_id: DOSEN_ID }]);
       const res = await post(BODY_VALID);
       expect(res.status).toBe(409);
       expect(await baca(res)).toEqual({ message: "Kegiatan ini sudah ada di data." });
       expect(mocks.db.kegiatanAnggota.create).not.toHaveBeenCalled();
-      expect(mocks.db.kegiatan.create).not.toHaveBeenCalled();
     });
 
     it("duplikat dengan data manual yang sudah tertaut ke pengguna: 409", async () => {

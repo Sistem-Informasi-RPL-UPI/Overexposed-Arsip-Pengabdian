@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma, type SumberData } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { catatLog, type ObjekLog } from "@/lib/log-aktivitas";
+import { tambahNamaKeTeks } from "@/lib/nama-penulis";
 import { getTridharmaPermissions } from "@/lib/rbac";
 import { getSession, type LocalSessionPayload } from "@/lib/session";
 
@@ -406,8 +407,9 @@ export async function parseTridarmaJsonBody(
  * Handler bersama untuk POST koleksi data manual Tridarma (buku, iprs, publikasi) sesuai PRD 5.7:
  * - Cek sesi + baris dosen
  * - Validasi body & hitung kunci anti-dobel
- * - Bila kunci cocok dengan data manual milik dosen lain -> tautkan otomatis (200, ditautkan=true)
- * - Bila kunci cocok dengan data sinta atau sudah tertaut -> tolak 409
+ * - Bila kunci cocok dengan data yang belum tertaut ke pengguna (sinta atau manual) -> tautkan otomatis (200,
+ *   ditautkan=true). Nama dosen ditambahkan ke teks nama bila belum ada, dan data yang diubah menjadi manual
+ * - Bila pengguna sudah tertaut -> tolak 409
  * - Bila belum ada -> simpan baris baru (sumber=manual) + tautan dosen pembuat (201)
  * - Catat log modul 7
  */
@@ -435,10 +437,12 @@ export async function handleTridarmaPost<
     ) => Promise<{
       id: number;
       judul: string;
-      sumber: SumberData;
       sudahTertaut: boolean;
+      /** Penulis (publikasi, buku) atau inventor (IPRS) yang tersimpan. */
+      teksNama: string | null;
     } | null>;
-    createTautan: (itemId: number, dosenId: number) => Promise<unknown>;
+    createTautan: (itemId: number, dosenId: number, client: Prisma.TransactionClient) => Promise<unknown>;
+    simpanNama: (itemId: number, teksNama: string, client: Prisma.TransactionClient) => Promise<unknown>;
     createData: (
       data: TCreateData,
       kunci: string,
@@ -461,14 +465,25 @@ export async function handleTridarmaPost<
     const existing = await config.findByKunci(parsed.kunci, auth.dosenId);
 
     if (existing) {
-      if (existing.sumber !== SUMBER_MANUAL || existing.sudahTertaut) {
+      if (existing.sudahTertaut) {
         return NextResponse.json(
           { message: config.pesanDuplikat },
           { status: 409 },
         );
       }
 
-      await config.createTautan(existing.id, auth.dosenId);
+      const dosen = await db.dosen.findUnique({ where: { id: auth.dosenId }, select: { nama: true } });
+      // Nama dosen kosong sampai sinkron pertama, jadi dipakai nama akun.
+      const namaBaru = tambahNamaKeTeks(existing.teksNama, dosen?.nama || auth.session.name);
+
+      if (namaBaru === null) {
+        await config.createTautan(existing.id, auth.dosenId, db);
+      } else {
+        await db.$transaction(async (tx) => {
+          await config.createTautan(existing.id, auth.dosenId, tx);
+          await config.simpanNama(existing.id, namaBaru, tx);
+        });
+      }
 
       await catatLog({
         userId: auth.session.sub,

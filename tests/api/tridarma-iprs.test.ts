@@ -171,25 +171,50 @@ describe("POST /api/tridarma/iprs", () => {
       data: { iprs_id: 12, dosen_id: 7 },
     });
     expect(mocks.db.iprs.create).not.toHaveBeenCalled();
-    expect(mocks.db.iprs.update).not.toHaveBeenCalled();
+    // Nama akun belum ada di teks nama, jadi ditambahkan.
+    expect(mocks.db.iprs.update).toHaveBeenCalledWith({
+      where: { id: 12 },
+      data: { inventor: sesi("Dosen").name, sumber: "manual" },
+    });
     expect(mocks.catatLog).toHaveBeenCalledWith(
       expect.objectContaining({ modul: "7", aksi: "tambah", objek: "iprs", detail: "IPRS Eksisting" }),
     );
   });
 
-  it("409 menolak duplikat dengan IPRS sumber=sinta", async () => {
+  it("data sumber=sinta yang belum tertaut: ditautkan, nama ditambahkan, sumber jadi manual", async () => {
+    mocks.db.dosen.findUnique.mockResolvedValue({ id: 7, nama: "Citra Lestari" });
     mocks.db.iprs.findUnique.mockResolvedValue({
-      id: 12,
-      judul: "IPRS SINTA",
+      id: 10,
+      judul: "Data Lama",
       sumber: "sinta",
+      inventor: "Dian Anggraini, Indira Syawanodya",
       iprs_dosen: [],
     });
-
     const res = await POST(jsonRequest(URL_IPRS, "POST", BODY_VALID));
-    expect(res.status).toBe(409);
-    expect(await baca(res)).toEqual({ message: "IPRS ini sudah ada di data." });
-    expect(mocks.db.iprsDosen.create).not.toHaveBeenCalled();
-    expect(mocks.catatLog).not.toHaveBeenCalled();
+
+    expect(res.status).toBe(200);
+    expect(mocks.db.iprsDosen.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.iprs.update).toHaveBeenCalledWith({
+      where: { id: 10 },
+      data: { inventor: "Dian Anggraini, Indira Syawanodya, Citra Lestari", sumber: "manual" },
+    });
+    expect(mocks.db.iprs.create).not.toHaveBeenCalled();
+  });
+
+  it("nama sudah ada di teks: hanya ditautkan, data tidak diubah", async () => {
+    mocks.db.dosen.findUnique.mockResolvedValue({ id: 7, nama: "DIAN ANGGRAINI" });
+    mocks.db.iprs.findUnique.mockResolvedValue({
+      id: 10,
+      judul: "Data Lama",
+      sumber: "sinta",
+      inventor: "Dian Anggraini, Indira Syawanodya",
+      iprs_dosen: [],
+    });
+    const res = await POST(jsonRequest(URL_IPRS, "POST", BODY_VALID));
+
+    expect(res.status).toBe(200);
+    expect(mocks.db.iprsDosen.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.iprs.update).not.toHaveBeenCalled();
   });
 
   it("409 menolak duplikat bila pengguna sudah tertaut ke IPRS manual tersebut", async () => {

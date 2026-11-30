@@ -168,25 +168,50 @@ describe("POST /api/tridarma/buku", () => {
       data: { buku_id: 10, dosen_id: 7 },
     });
     expect(mocks.db.buku.create).not.toHaveBeenCalled();
-    expect(mocks.db.buku.update).not.toHaveBeenCalled();
+    // Nama akun belum ada di teks nama, jadi ditambahkan.
+    expect(mocks.db.buku.update).toHaveBeenCalledWith({
+      where: { id: 10 },
+      data: { penulis: sesi("Dosen").name, sumber: "manual" },
+    });
     expect(mocks.catatLog).toHaveBeenCalledWith(
       expect.objectContaining({ modul: "7", aksi: "tambah", objek: "buku", detail: "Judul Eksisting" }),
     );
   });
 
-  it("409 menolak duplikat dengan buku sumber=sinta", async () => {
+  it("data sumber=sinta yang belum tertaut: ditautkan, nama ditambahkan, sumber jadi manual", async () => {
+    mocks.db.dosen.findUnique.mockResolvedValue({ id: 7, nama: "Citra Lestari" });
     mocks.db.buku.findUnique.mockResolvedValue({
       id: 10,
-      judul: "Buku SINTA",
+      judul: "Data Lama",
       sumber: "sinta",
+      penulis: "Dian Anggraini, Indira Syawanodya",
       buku_dosen: [],
     });
-
     const res = await POST(jsonRequest(URL_BUKU, "POST", BODY_VALID));
-    expect(res.status).toBe(409);
-    expect(await baca(res)).toEqual({ message: "Buku ini sudah ada di data." });
-    expect(mocks.db.bukuDosen.create).not.toHaveBeenCalled();
-    expect(mocks.catatLog).not.toHaveBeenCalled();
+
+    expect(res.status).toBe(200);
+    expect(mocks.db.bukuDosen.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.buku.update).toHaveBeenCalledWith({
+      where: { id: 10 },
+      data: { penulis: "Dian Anggraini, Indira Syawanodya, Citra Lestari", sumber: "manual" },
+    });
+    expect(mocks.db.buku.create).not.toHaveBeenCalled();
+  });
+
+  it("nama sudah ada di teks: hanya ditautkan, data tidak diubah", async () => {
+    mocks.db.dosen.findUnique.mockResolvedValue({ id: 7, nama: "DIAN ANGGRAINI" });
+    mocks.db.buku.findUnique.mockResolvedValue({
+      id: 10,
+      judul: "Data Lama",
+      sumber: "sinta",
+      penulis: "Dian Anggraini, Indira Syawanodya",
+      buku_dosen: [],
+    });
+    const res = await POST(jsonRequest(URL_BUKU, "POST", BODY_VALID));
+
+    expect(res.status).toBe(200);
+    expect(mocks.db.bukuDosen.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.buku.update).not.toHaveBeenCalled();
   });
 
   it("409 menolak duplikat bila pengguna sudah tertaut ke buku manual tersebut", async () => {

@@ -242,7 +242,11 @@ describe("POST /api/tridarma/publikasi", () => {
       },
     });
     expect(mocks.db.publikasi.create).not.toHaveBeenCalled();
-    expect(mocks.db.publikasi.update).not.toHaveBeenCalled();
+    // Nama akun belum ada di teks nama, jadi ditambahkan.
+    expect(mocks.db.publikasi.update).toHaveBeenCalledWith({
+      where: { id: 15 },
+      data: { penulis: sesi("Dosen").name, sumber: "manual" },
+    });
     expect(mocks.catatLog).toHaveBeenCalledWith(
       expect.objectContaining({
         modul: "7",
@@ -253,21 +257,40 @@ describe("POST /api/tridarma/publikasi", () => {
     );
   });
 
-  it("409 menolak duplikat dengan publikasi sumber=sinta", async () => {
+  it("data sumber=sinta yang belum tertaut: ditautkan, nama ditambahkan, sumber jadi manual", async () => {
+    mocks.db.dosen.findUnique.mockResolvedValue({ id: 7, nama: "Citra Lestari" });
     mocks.db.publikasi.findUnique.mockResolvedValue({
-      id: 15,
-      judul: "Paper SINTA",
+      id: 10,
+      judul: "Data Lama",
       sumber: "sinta",
+      penulis: "Dian Anggraini, Indira Syawanodya",
       publikasi_dosen: [],
     });
-
     const res = await POST(jsonRequest(URL_PUBLIKASI, "POST", BODY_VALID));
-    expect(res.status).toBe(409);
-    expect(await baca(res)).toEqual({
-      message: "Paper ini sudah ada di data.",
+
+    expect(res.status).toBe(200);
+    expect(mocks.db.publikasiDosen.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.publikasi.update).toHaveBeenCalledWith({
+      where: { id: 10 },
+      data: { penulis: "Dian Anggraini, Indira Syawanodya, Citra Lestari", sumber: "manual" },
     });
-    expect(mocks.db.publikasiDosen.create).not.toHaveBeenCalled();
-    expect(mocks.catatLog).not.toHaveBeenCalled();
+    expect(mocks.db.publikasi.create).not.toHaveBeenCalled();
+  });
+
+  it("nama sudah ada di teks: hanya ditautkan, data tidak diubah", async () => {
+    mocks.db.dosen.findUnique.mockResolvedValue({ id: 7, nama: "DIAN ANGGRAINI" });
+    mocks.db.publikasi.findUnique.mockResolvedValue({
+      id: 10,
+      judul: "Data Lama",
+      sumber: "sinta",
+      penulis: "Dian Anggraini, Indira Syawanodya",
+      publikasi_dosen: [],
+    });
+    const res = await POST(jsonRequest(URL_PUBLIKASI, "POST", BODY_VALID));
+
+    expect(res.status).toBe(200);
+    expect(mocks.db.publikasiDosen.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.publikasi.update).not.toHaveBeenCalled();
   });
 
   it("409 menolak duplikat bila pengguna sudah tertaut ke publikasi tersebut", async () => {

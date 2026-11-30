@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   );
 }
 
-// Tambah IPRS manual (PRD 5.7). Status selalu diisi `Diterima` oleh server; duplikat manual milik dosen lain ditautkan otomatis.
+// Tambah IPRS manual (PRD 5.7). Status selalu diisi `Diterima` oleh server; data yang sudah ada dan belum tertaut ditautkan otomatis.
 export async function POST(request: NextRequest) {
   return handleTridarmaPost(request, {
     namaObjekPenulis: "data IPRS",
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
         select: {
           id: true,
           judul: true,
-          sumber: true,
+          inventor: true,
           iprs_dosen: {
             where: { dosen_id: dosenId },
             select: { dosen_id: true },
@@ -51,13 +51,18 @@ export async function POST(request: NextRequest) {
       return {
         id: existing.id,
         judul: existing.judul,
-        sumber: existing.sumber,
         sudahTertaut: existing.iprs_dosen.length > 0,
+        teksNama: existing.inventor,
       };
     },
-    createTautan: (iprsId, dosenId) =>
-      db.iprsDosen.create({
+    createTautan: (iprsId, dosenId, client) =>
+      client.iprsDosen.create({
         data: { iprs_id: iprsId, dosen_id: dosenId },
+      }),
+    simpanNama: (id, teksNama, client) =>
+      client.iprs.update({
+        where: { id },
+        data: { inventor: teksNama, sumber: SUMBER_MANUAL },
       }),
     createData: (data, kunci, dosenId) =>
       db.iprs.create({

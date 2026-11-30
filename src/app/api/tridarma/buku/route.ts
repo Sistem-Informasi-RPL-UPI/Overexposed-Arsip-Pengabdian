@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
         select: {
           id: true,
           judul: true,
-          sumber: true,
+          penulis: true,
           buku_dosen: {
             where: { dosen_id: dosenId },
             select: { dosen_id: true },
@@ -46,13 +46,18 @@ export async function POST(request: NextRequest) {
       return {
         id: existing.id,
         judul: existing.judul,
-        sumber: existing.sumber,
         sudahTertaut: existing.buku_dosen.length > 0,
+        teksNama: existing.penulis,
       };
     },
-    createTautan: (bukuId, dosenId) =>
-      db.bukuDosen.create({
+    createTautan: (bukuId, dosenId, client) =>
+      client.bukuDosen.create({
         data: { buku_id: bukuId, dosen_id: dosenId },
+      }),
+    simpanNama: (id, teksNama, client) =>
+      client.buku.update({
+        where: { id },
+        data: { penulis: teksNama, sumber: SUMBER_MANUAL },
       }),
     createData: (data, kunci, dosenId) =>
       db.buku.create({
