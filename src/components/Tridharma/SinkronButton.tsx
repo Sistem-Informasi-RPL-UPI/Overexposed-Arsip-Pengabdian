@@ -4,124 +4,92 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  bacaJson,
+  bacaStatus,
+  pantauStatus,
+  pesanDari,
+  useKesiapanServer,
+  type Pesan,
+} from "@/components/Tridharma/sinkron-klien";
 
-type Fase = "cek" | "siap" | "berjalan";
-
-function ambilTeks(d: unknown, ...keys: string[]): string | undefined {
-  if (typeof d !== "object" || d === null) return undefined;
-  const o = d as Record<string, unknown>;
-  for (const k of keys) if (typeof o[k] === "string") return o[k] as string;
-  return undefined;
-}
-
-const tunggu = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const URL_STATUS = "/api/dosen/sinkron/status";
 
 export default function SinkronButton() {
   const router = useRouter();
-  const [fase, setFase] = React.useState<Fase>("cek");
-  const [pesan, setPesan] = React.useState<{
-    ok: boolean;
-    teks: string;
-  } | null>(null);
-  const aktif = React.useRef(true);
+  const { server, pesan: pesanServer } = useKesiapanServer(true);
+  const [berjalan, setBerjalan] = React.useState(false);
+  const [pesan, setPesan] = React.useState<Pesan | null>(null);
+  const dilepas = React.useRef(false);
+
+  const pantau = React.useCallback(
+    async (batal: () => boolean) => {
+      const hasil = await pantauStatus(URL_STATUS, batal);
+      if (!hasil) return;
+      setPesan(hasil.pesan);
+      if (hasil.selesai) router.refresh();
+    },
+    [router],
+  );
 
   React.useEffect(() => {
-    aktif.current = true;
-    return () => {
-      aktif.current = false;
-    };
-  }, []);
+    dilepas.current = false;
+    let batal = false;
 
-  React.useEffect(() => {
     (async () => {
-      for (let i = 0; i < 12 && aktif.current; i++) {
-        try {
-          const res = await fetch("/api/crawler/health", { cache: "no-store" });
-          if (res.ok || res.status === 404) break;
-        } catch {
-          /* coba lagi */
-        }
-        await tunggu(5000);
+      // Halaman bisa dimuat ulang saat sinkron masih berjalan, jadi lanjutkan memantau.
+      try {
+        const { status } = await bacaStatus(URL_STATUS);
+        if (batal || status?.sync_status !== "IN_PROGRESS") return;
+        setBerjalan(true);
+        await pantau(() => batal);
+        if (!batal) setBerjalan(false);
+      } catch {
+        // Status tidak terbaca: tombol mengikuti kesiapan server.
       }
-      if (aktif.current) setFase("siap");
     })();
-  }, []);
+
+    return () => {
+      batal = true;
+      dilepas.current = true;
+    };
+  }, [pantau]);
 
   async function mulai() {
     setPesan(null);
-    setFase("berjalan");
+    setBerjalan(true);
     try {
       const res = await fetch("/api/dosen/sinkron", { method: "POST" });
-      const d: unknown = await res.json().catch(() => null);
+      const body = await bacaJson(res);
 
-      if (res.status === 404) {
+      // Hanya 202 yang berarti crawl dimulai. 200 berarti dilewati aturan 7 hari.
+      if (res.status !== 202) {
         setPesan({
-          ok: false,
-          teks: "Endpoint sinkron (/api/dosen/sinkron) belum tersedia di project ini.",
+          ok: res.ok,
+          teks: pesanDari(body, `Sinkron ditolak (${res.status}).`),
         });
-        setFase("siap");
         return;
       }
-      if (!res.ok) {
-        setPesan({
-          ok: false,
-          teks:
-            ambilTeks(d, "message", "pesan", "error") ??
-            `Sinkron ditolak (${res.status}).`,
-        });
-        setFase("siap");
-        return;
-      }
-      const info = ambilTeks(d, "message", "pesan");
-      if (info) setPesan({ ok: true, teks: info });
-
-      for (let i = 0; i < 100 && aktif.current; i++) {
-        await tunggu(6000);
-        const r = await fetch("/api/dosen/sinkron/status", {
-          cache: "no-store",
-        });
-        if (r.status === 404) {
-          setPesan({
-            ok: true,
-            teks: "Sinkron dimulai. Muat ulang halaman beberapa saat lagi untuk melihat hasilnya.",
-          });
-          break;
-        }
-        const st = ambilTeks(
-          await r.json().catch(() => null),
-          "sync_status",
-          "status",
-        );
-        if (st && st !== "IN_PROGRESS") {
-          setPesan({
-            ok: st === "SUCCESS",
-            teks:
-              st === "SUCCESS"
-                ? "Sinkronisasi selesai."
-                : st === "PARTIAL"
-                  ? "Sinkronisasi selesai sebagian."
-                  : "Sinkronisasi gagal.",
-          });
-          router.refresh();
-          break;
-        }
-      }
+      setPesan({ ok: true, teks: pesanDari(body, "Sinkron dimulai.") });
+      await pantau(() => dilepas.current);
     } catch {
       setPesan({
         ok: false,
         teks: "Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.",
       });
     } finally {
-      if (aktif.current) setFase("siap");
+      if (!dilepas.current) setBerjalan(false);
     }
   }
 
-  const label =
-    fase === "cek"
-      ? "Server sedang bersiap..."
-      : fase === "berjalan"
-        ? "Menyinkronkan..."
-        : "Tarik Data SINTA";
+  const fase = berjalan ? "berjalan" : server;
+  const label = {
+    cek: "Server sedang bersiap...",
+    siap: "Tarik Data SINTA",
+    berjalan: "Menyinkronkan...",
+    "belum-siap": "Server belum siap",
+  }[fase];
+  const pesanTampil = pesan ?? pesanServer;
 
   return (
     <div className="flex flex-col items-start gap-1">
@@ -129,25 +97,29 @@ export default function SinkronButton() {
         type="button"
         onClick={mulai}
         disabled={fase !== "siap"}
-        className="inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--color-tint-secondary)] px-4 text-xs font-semibold tracking-[0.24px] text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-sky)] disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-tint-secondary)] px-4 text-xs font-semibold tracking-[0.24px] text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-sky)] disabled:cursor-not-allowed disabled:opacity-60"
       >
         <RefreshCw
-          className={cn("size-3.5", fase !== "siap" && "animate-spin")}
+          className={cn(
+            "size-3.5",
+            (fase === "cek" || fase === "berjalan") &&
+              "animate-spin motion-reduce:animate-none",
+          )}
           aria-hidden
         />
         {label}
       </button>
-      {pesan && (
+      {pesanTampil && (
         <p
           role="status"
           className={cn(
             "text-xs",
-            pesan.ok
+            pesanTampil.ok
               ? "text-[var(--color-success-text)]"
               : "text-[var(--color-danger-solid)]",
           )}
         >
-          {pesan.teks}
+          {pesanTampil.teks}
         </p>
       )}
     </div>

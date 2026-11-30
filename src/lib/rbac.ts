@@ -103,6 +103,18 @@ export function evaluateRouteRbac(pathname: string, method: string, session: Loc
     return { allowed: true, role };
   }
 
+  // Halaman daftar dosen untuk sinkron (PRD 8.2): hanya Kaprodi (lihat) dan Staff Kaprodi. Harus dicek sebelum
+  // aturan /tridharma di bawah, yang membuka halaman baca untuk semua peran.
+  if (matchesPrefix(pathname, "/tridharma/dosen")) {
+    if (!isAuthenticated) {
+      return { allowed: false, reason: "unauthenticated", role };
+    }
+    if (role === "Kaprodi" || isStaffKaprodiRole(role)) {
+      return { allowed: true, role };
+    }
+    return { allowed: false, reason: "forbidden", role };
+  }
+
   // 1b. Modul 7: halaman /tridharma dan API /api/tridarma (PRD 5.6, 5.9). Tidak ada ACC/validasi di modul 7.
   const isTridharma =
     matchesPrefix(pathname, "/tridharma") || matchesPrefix(pathname, "/api/tridharma") || matchesPrefix(pathname, "/api/tridarma");
@@ -320,6 +332,8 @@ export function getArsipPermissions(session: LocalSessionPayload | null) {
     canViewArsip: !isDenied,
     canViewKategori: staffKaprodi || kaprodi,
     canViewLogAktivitas: staffKaprodi || kaprodi,
+    // Halaman /tridharma/dosen dan menunya di sidebar.
+    canViewDaftarDosen: staffKaprodi || kaprodi,
     canManageArsip: staffKaprodi,
     canManageKategori: staffKaprodi,
     canValidate: kaprodi,
