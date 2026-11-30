@@ -34,8 +34,7 @@ export const BUKU_PUBLIC_SELECT = {
 } as const;
 
 export const PESAN_BUKU_DUPLIKAT = "Buku ini sudah ada di data.";
-export const PESAN_BUKU_DITAUTKAN =
-  "Buku ini sudah ada dan sudah dihubungkan ke akunmu.";
+export const PESAN_BUKU_DITAUTKAN = "Buku ini sudah ada dan sudah dihubungkan ke akunmu.";
 
 const RE_ISBN_KARAKTER = /^[\dXx\s-]+$/;
 const RE_ISBN_10 = /^\d{9}[\dXx]$/;
@@ -51,26 +50,17 @@ export interface BukuWriteData {
   isbn: string | null;
 }
 
-type BukuOptionalData = Pick<
-  BukuWriteData,
-  "kategori" | "penulis" | "penerbit" | "tempat_terbit" | "isbn"
->;
+type BukuOptionalData = Pick<BukuWriteData, "kategori" | "penulis" | "penerbit" | "tempat_terbit" | "isbn">;
 
 function parseIsbn(raw: unknown): FieldResult<string | null> {
   const base = parseOptionalStringBase(raw, "ISBN", 50);
   if (!base.ok || base.value === null) return base;
 
   const value = base.value;
-  if (
-    !RE_ISBN_KARAKTER.test(value) ||
-    value.startsWith("-") ||
-    value.endsWith("-") ||
-    value.includes("--")
-  ) {
+  if (!RE_ISBN_KARAKTER.test(value) || value.startsWith("-") || value.endsWith("-") || value.includes("--")) {
     return {
       ok: false,
-      message:
-        "ISBN harus berupa ISBN-10 (10 karakter) atau ISBN-13 (13 digit, awalan 978/979).",
+      message: "ISBN harus berupa ISBN-10 (10 karakter) atau ISBN-13 (13 digit, awalan 978/979).",
     };
   }
 
@@ -78,8 +68,7 @@ function parseIsbn(raw: unknown): FieldResult<string | null> {
   if (!RE_ISBN_10.test(compact) && !RE_ISBN_13.test(compact)) {
     return {
       ok: false,
-      message:
-        "ISBN harus berupa ISBN-10 (10 karakter) atau ISBN-13 (13 digit, awalan 978/979).",
+      message: "ISBN harus berupa ISBN-10 (10 karakter) atau ISBN-13 (13 digit, awalan 978/979).",
     };
   }
 
@@ -115,9 +104,7 @@ const OPTIONAL_FIELD_PARSERS: readonly OptionalFieldSpec<BukuOptionalData>[] = [
   { field: "isbn", keys: ["isbn"], parse: parseIsbn },
 ];
 
-export function parseCreateBukuPayload(
-  rawBody: unknown,
-): { ok: true; data: BukuWriteData; kunci: string } | { ok: false; message: string } {
+export function parseCreateBukuPayload(rawBody: unknown): { ok: true; data: BukuWriteData; kunci: string } | { ok: false; message: string } {
   if (!isPlainObject(rawBody)) {
     return { ok: false, message: "Body request tidak valid." };
   }
@@ -154,9 +141,7 @@ export function parseCreateBukuPayload(
   };
 }
 
-export function parsePatchBukuPayload(
-  rawBody: unknown,
-): { ok: true; data: Partial<BukuWriteData> } | { ok: false; message: string } {
+export function parsePatchBukuPayload(rawBody: unknown): { ok: true; data: Partial<BukuWriteData> } | { ok: false; message: string } {
   if (!isPlainObject(rawBody)) {
     return { ok: false, message: "Body request tidak valid." };
   }
@@ -175,11 +160,7 @@ export function parsePatchBukuPayload(
     data.tahun = res.value;
   }
 
-  const optionals = parseOptionalFieldsPatch<BukuOptionalData>(
-    rawBody,
-    data,
-    OPTIONAL_FIELD_PARSERS,
-  );
+  const optionals = parseOptionalFieldsPatch<BukuOptionalData>(rawBody, data, OPTIONAL_FIELD_PARSERS);
   if (!optionals.ok) return optionals;
 
   if (Object.keys(data).length === 0) {
@@ -192,10 +173,7 @@ export function parsePatchBukuPayload(
   return { ok: true, data };
 }
 
-export function hitungKunciBukuSetelahUbah(
-  existing: { isbn: string | null; judul: string; tahun: number | null },
-  patch: Partial<BukuWriteData>,
-): string {
+export function hitungKunciBukuSetelahUbah(existing: { isbn: string | null; judul: string; tahun: number | null }, patch: Partial<BukuWriteData>): string {
   const nextIsbn = "isbn" in patch ? (patch.isbn ?? null) : existing.isbn;
   const nextJudul = patch.judul ?? existing.judul;
   const nextTahun = patch.tahun ?? existing.tahun;

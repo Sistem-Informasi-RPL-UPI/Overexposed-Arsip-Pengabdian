@@ -335,12 +335,13 @@ async function TridharmaContent() {
         aria-label="Navigasi pengujian"
         className="flex flex-wrap gap-3 border-t border-[var(--color-border-default)] pt-4"
       >
-        <a
+        <Link
           href="/arsip"
+          prefetch={false}
           className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-[var(--color-primary-strong)] px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary)]"
         >
           Uji Akses /arsip
-        </a>
+        </Link>
         <Link
           href="/login"
           prefetch={false}
