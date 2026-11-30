@@ -90,6 +90,8 @@ export interface ApiPublikasiItem {
   dosen: ApiDosenRingkas[];
   sumber_artikel: string[];
   bisa_diubah: boolean;
+  /** Hanya ada di detail (PRD 5.9). */
+  tautan?: Array<{ source: string; link_sumber: string | null }>;
 }
 
 export interface ApiKegiatanPeserta {

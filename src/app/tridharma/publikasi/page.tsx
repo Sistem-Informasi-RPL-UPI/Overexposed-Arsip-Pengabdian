@@ -41,6 +41,7 @@ const ACTIVE_FILTER_KEYS = ["q", "tahun", "sumber_artikel", "akreditasi"] as con
 function getPublikasiColumns(
   startNo: number,
   showActions: boolean,
+  detailHref: (id: number) => string,
 ): DataTableColumn<ApiPublikasiItem>[] {
   return [
     {
@@ -115,8 +116,8 @@ function getPublikasiColumns(
       headerClassName: "w-[140px]",
       render: (r) => (
         <TridharmaRowActions
-          externalUrl={r.link}
-          externalLabel={`Buka publikasi: ${r.judul}`}
+          detailHref={detailHref(r.id)}
+          detailLabel={`Lihat detail publikasi: ${r.judul}`}
           canUpdate={showActions && r.bisa_diubah}
           editHref={`${FORM_PATH}?id=${r.id}`}
           editLabel={`Edit publikasi: ${r.judul}`}
@@ -156,6 +157,9 @@ async function PublikasiContent({
   const bisaSinkron = personal && milikSendiri;
 
   const page = toPositiveInt(firstParam(sp.page)) ?? 1;
+  // Filter dan halaman daftar ikut dibawa, supaya tombol Kembali di detail tidak kehilangan posisi.
+  const detailHref = (id: number) =>
+    buildTridharmaHref(`${BASE_PATH}/${id}`, sp, FILTER_KEYS, page);
 
   const [daftarSemua, listRes, scopeRes, opsiRes, dosenProfil] =
     await Promise.all([
@@ -267,7 +271,7 @@ async function PublikasiContent({
                 5 terbaru dari {totalScope} publikasi
               </p>
             }
-            columns={getPublikasiColumns(1, false)}
+            columns={getPublikasiColumns(1, false, detailHref)}
             data={rows.slice(0, 5)}
             getRowKey={(r) => r.id}
             emptyState={{
@@ -348,6 +352,7 @@ async function PublikasiContent({
             columns={getPublikasiColumns(
               (page - 1) * TRIDARMA_PAGE_SIZE + 1,
               true,
+              detailHref,
             )}
             data={rows}
             getRowKey={(r) => r.id}

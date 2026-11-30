@@ -345,15 +345,15 @@ export function TridharmaFilterBar({
 /* ---------- Tombol Aksi Baris Tabel Tridharma (Lihat, Edit, Hapus) ---------- */
 
 export function TridharmaRowActions({
-  externalUrl,
-  externalLabel,
+  detailHref,
+  detailLabel,
   editHref,
   editLabel,
   canUpdate,
   deleteSlot,
 }: {
-  externalUrl?: string | null;
-  externalLabel: string;
+  detailHref: string;
+  detailLabel: string;
   editHref?: string;
   editLabel?: string;
   canUpdate?: boolean;
@@ -361,28 +361,17 @@ export function TridharmaRowActions({
 }) {
   return (
     <div className="flex items-center justify-end gap-1">
-      {externalUrl ? (
-        <a
-          href={externalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={externalLabel}
-          title={externalLabel}
-          className={cn(
-            buttonVariants({ variant: "ghost", size: "icon" }),
-            "size-8 text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-secondary)]",
-          )}
-        >
-          <Eye className="size-4.5" />
-        </a>
-      ) : (
-        <span
-          className="flex size-8 items-center justify-center text-[var(--color-border-strong)]"
-          aria-hidden
-        >
-          <Eye className="size-4.5" />
-        </span>
-      )}
+      <Link
+        href={detailHref}
+        aria-label={detailLabel}
+        title="Lihat detail"
+        className={cn(
+          buttonVariants({ variant: "ghost", size: "icon" }),
+          "size-8 text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-secondary)]",
+        )}
+      >
+        <Eye className="size-4.5" />
+      </Link>
 
       {canUpdate && editHref && (
         <Link

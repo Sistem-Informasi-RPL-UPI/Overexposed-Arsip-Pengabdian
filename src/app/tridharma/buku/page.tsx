@@ -15,7 +15,6 @@ import {
   apiGetOpsi,
   apiGetProfilDosen,
   type ApiBukuItem,
-  type ApiDosenItem,
 } from "@/lib/tridarma-api-client";
 import DataTable, { type DataTableColumn } from "@/components/Arsip/DataTable";
 import DaftarDosen from "@/components/Tridharma/DaftarDosen";
@@ -25,7 +24,6 @@ import {
   buildTridharmaHref,
   firstParam,
   hasActiveTridharmaFilter,
-  SINTA_AUTHOR_PROFILE_URL,
   toPositiveInt,
   tridharmaCardClass,
   TridharmaFilterBar,
@@ -57,26 +55,9 @@ function JenisBadge({ jenis }: { jenis: string | null }) {
   );
 }
 
-function resolveSintaIdForBuku(
-  item: ApiBukuItem,
-  sintaByDosenId: ReadonlyMap<number, string | null>,
-  activeDosenId?: number,
-): string | null {
-  if (activeDosenId !== undefined) {
-    const s = sintaByDosenId.get(activeDosenId);
-    if (s) return s;
-  }
-  for (const d of item.dosen) {
-    const s = sintaByDosenId.get(d.id);
-    if (s) return s;
-  }
-  return null;
-}
-
 function getBukuColumns(
   startNo: number,
-  sintaByDosenId: ReadonlyMap<number, string | null>,
-  activeDosenId?: number,
+  detailHref: (id: number) => string,
 ): DataTableColumn<ApiBukuItem>[] {
   return [
     {
@@ -113,17 +94,10 @@ function getBukuColumns(
       align: "right",
       headerClassName: "w-[130px]",
       render: (r) => {
-        const sintaId = resolveSintaIdForBuku(r, sintaByDosenId, activeDosenId);
         return (
           <TridharmaRowActions
-            externalUrl={
-              sintaId
-                ? `${SINTA_AUTHOR_PROFILE_URL}${encodeURIComponent(
-                    sintaId,
-                  )}?view=books`
-                : null
-            }
-            externalLabel={`Buka di SINTA: ${r.judul}`}
+            detailHref={detailHref(r.id)}
+            detailLabel={`Lihat detail buku: ${r.judul}`}
             canUpdate={r.bisa_diubah}
             editHref={`${EDIT_PATH}?id=${r.id}`}
             editLabel={`Edit buku: ${r.judul}`}
@@ -164,6 +138,9 @@ async function BukuContent({
   const bisaSinkron = personal && milikSendiri;
 
   const page = toPositiveInt(firstParam(sp.page)) ?? 1;
+  // Filter dan halaman daftar ikut dibawa, supaya tombol Kembali di detail tidak kehilangan posisi.
+  const detailHref = (id: number) =>
+    buildTridharmaHref(`${BASE_PATH}/${id}`, sp, FILTER_KEYS, page);
   const pageSize =
     PAGE_SIZES.find((s) => s === toPositiveInt(firstParam(sp.pageSize))) ??
     DEFAULT_PAGE_SIZE;
@@ -201,9 +178,6 @@ async function BukuContent({
         : Promise.resolve(null),
     ]);
 
-  const sintaByDosenId = new Map<number, string | null>(
-    daftarSemua.map((d: ApiDosenItem) => [d.id, d.sinta_id]),
-  );
   const daftarDosen = daftarSemua.filter((d) => d.id !== session?.dosen_id);
 
   const rows = listRes?.items ?? [];
@@ -286,7 +260,7 @@ async function BukuContent({
                 {DEFAULT_PAGE_SIZE} terbaru dari {totalScope} buku
               </p>
             }
-            columns={getBukuColumns(1, sintaByDosenId, dosenId)}
+            columns={getBukuColumns(1, detailHref)}
             data={rows}
             getRowKey={(r) => r.id}
             emptyState={{
@@ -345,8 +319,7 @@ async function BukuContent({
             }
             columns={getBukuColumns(
               (page - 1) * pageSize + 1,
-              sintaByDosenId,
-              dosenId,
+              detailHref,
             )}
             data={rows}
             getRowKey={(r) => r.id}

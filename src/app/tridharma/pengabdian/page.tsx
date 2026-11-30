@@ -15,7 +15,6 @@ import {
   formatRupiah,
   hitungGrafikPerTahun,
   TRIDARMA_PAGE_SIZE,
-  type ApiDosenItem,
   type ApiKegiatanItem,
 } from "@/lib/tridarma-api-client";
 import DataTable, { type DataTableColumn } from "@/components/Arsip/DataTable";
@@ -27,7 +26,6 @@ import {
   buildTridharmaHref,
   firstParam,
   hasActiveTridharmaFilter,
-  SINTA_AUTHOR_PROFILE_URL,
   toPositiveInt,
   tridharmaCardClass,
   TridharmaFilterBar,
@@ -48,33 +46,9 @@ const EDIT_PATH = "/tridharma/pengabdian/edit";
 const FILTER_KEYS = ["q", "tahun", "dosen"] as const;
 const ACTIVE_FILTER_KEYS = ["q", "tahun"] as const;
 
-function resolveSintaIdForKegiatan(
-  item: ApiKegiatanItem,
-  sintaByDosenId: ReadonlyMap<number, string | null>,
-  activeDosenId?: number,
-): string | null {
-  if (activeDosenId !== undefined) {
-    const s = sintaByDosenId.get(activeDosenId);
-    if (s) return s;
-  }
-  const ketua = item.peserta.find((p) => p.peran === "ketua");
-  if (ketua?.dosen_id != null) {
-    const s = sintaByDosenId.get(ketua.dosen_id);
-    if (s) return s;
-  }
-  for (const p of item.peserta) {
-    if (p.dosen_id != null) {
-      const s = sintaByDosenId.get(p.dosen_id);
-      if (s) return s;
-    }
-  }
-  return null;
-}
-
 function getPengabdianColumns(
   startNo: number,
-  sintaByDosenId: ReadonlyMap<number, string | null>,
-  activeDosenId?: number,
+  detailHref: (id: number) => string,
 ): DataTableColumn<ApiKegiatanItem>[] {
   return [
     {
@@ -127,21 +101,10 @@ function getPengabdianColumns(
       align: "right",
       headerClassName: "w-[130px]",
       render: (r) => {
-        const sintaId = resolveSintaIdForKegiatan(
-          r,
-          sintaByDosenId,
-          activeDosenId,
-        );
         return (
           <TridharmaRowActions
-            externalUrl={
-              sintaId
-                ? `${SINTA_AUTHOR_PROFILE_URL}${encodeURIComponent(
-                    sintaId,
-                  )}?view=researches`
-                : null
-            }
-            externalLabel={`Buka di SINTA: ${r.judul}`}
+            detailHref={detailHref(r.id)}
+            detailLabel={`Lihat detail pengabdian: ${r.judul}`}
             canUpdate={r.bisa_diubah}
             editHref={`${EDIT_PATH}?id=${r.id}`}
             editLabel={`Edit pengabdian: ${r.judul}`}
@@ -182,6 +145,9 @@ async function PengabdianContent({
   const bisaSinkron = personal && milikSendiri;
 
   const page = toPositiveInt(firstParam(sp.page)) ?? 1;
+  // Filter dan halaman daftar ikut dibawa, supaya tombol Kembali di detail tidak kehilangan posisi.
+  const detailHref = (id: number) =>
+    buildTridharmaHref(`${BASE_PATH}/${id}`, sp, FILTER_KEYS, page);
 
   const [daftarSemua, listRes, scopeRes, opsiRes, dosenProfil] =
     await Promise.all([
@@ -221,9 +187,6 @@ async function PengabdianContent({
         : Promise.resolve(null),
     ]);
 
-  const sintaByDosenId = new Map<number, string | null>(
-    daftarSemua.map((d: ApiDosenItem) => [d.id, d.sinta_id]),
-  );
   const daftarDosen = daftarSemua.filter((d) => d.id !== session?.dosen_id);
 
   const rows = listRes?.items ?? [];
@@ -301,7 +264,7 @@ async function PengabdianContent({
                 {TRIDARMA_PAGE_SIZE} terbaru dari {totalScope} pengabdian
               </p>
             }
-            columns={getPengabdianColumns(1, sintaByDosenId, dosenId)}
+            columns={getPengabdianColumns(1, detailHref)}
             data={rows}
             getRowKey={(r) => r.id}
             emptyState={{
@@ -380,8 +343,7 @@ async function PengabdianContent({
             }
             columns={getPengabdianColumns(
               (page - 1) * TRIDARMA_PAGE_SIZE + 1,
-              sintaByDosenId,
-              dosenId,
+              detailHref,
             )}
             data={rows}
             getRowKey={(r) => r.id}

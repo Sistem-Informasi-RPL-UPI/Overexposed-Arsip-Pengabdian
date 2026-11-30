@@ -19,6 +19,8 @@ export interface HapusTridharmaButtonProps {
   entityLabel: string;
   /** Nama entitas dengan huruf awal kapital untuk pesan sukses (opsional, otomatis dikapitalisasi dari entityLabel) */
   entityTitle?: string;
+  /** Tujuan setelah terhapus. Dipakai di halaman detail, yang datanya sudah tidak ada. */
+  redirectTo?: string;
 }
 
 export default function HapusTridharmaButton({
@@ -27,6 +29,7 @@ export default function HapusTridharmaButton({
   endpoint,
   entityLabel,
   entityTitle: entityTitleProp,
+  redirectTo,
 }: HapusTridharmaButtonProps) {
   const entityTitle =
     entityTitleProp ??
@@ -49,8 +52,9 @@ export default function HapusTridharmaButton({
 
   const selesai = React.useCallback(() => {
     setTahap("tutup");
+    if (redirectTo) router.push(redirectTo);
     router.refresh();
-  }, [router]);
+  }, [router, redirectTo]);
 
   React.useEffect(() => {
     if (tahap !== "sukses") return;

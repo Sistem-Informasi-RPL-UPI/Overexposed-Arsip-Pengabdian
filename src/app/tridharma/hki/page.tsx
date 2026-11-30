@@ -22,7 +22,6 @@ import {
   apiGetOpsi,
   apiGetProfilDosen,
   hitungDisetujuiIprs,
-  type ApiDosenItem,
   type ApiIprsItem,
 } from "@/lib/tridarma-api-client";
 import DataTable, { type DataTableColumn } from "@/components/Arsip/DataTable";
@@ -33,7 +32,6 @@ import {
   buildTridharmaHref,
   firstParam,
   hasActiveTridharmaFilter,
-  SINTA_AUTHOR_PROFILE_URL,
   toPositiveInt,
   tridharmaCardClass,
   TridharmaFilterBar,
@@ -125,26 +123,9 @@ function SummaryCard({
   );
 }
 
-function resolveSintaIdForIprs(
-  item: ApiIprsItem,
-  sintaByDosenId: ReadonlyMap<number, string | null>,
-  activeDosenId?: number,
-): string | null {
-  if (activeDosenId !== undefined) {
-    const s = sintaByDosenId.get(activeDosenId);
-    if (s) return s;
-  }
-  for (const d of item.dosen) {
-    const s = sintaByDosenId.get(d.id);
-    if (s) return s;
-  }
-  return null;
-}
-
 function getHkiColumns(
   startNo: number,
-  sintaByDosenId: ReadonlyMap<number, string | null>,
-  activeDosenId?: number,
+  detailHref: (id: number) => string,
 ): DataTableColumn<ApiIprsItem>[] {
   return [
     {
@@ -203,17 +184,10 @@ function getHkiColumns(
       align: "right",
       headerClassName: "w-[130px]",
       render: (r) => {
-        const sintaId = resolveSintaIdForIprs(r, sintaByDosenId, activeDosenId);
         return (
           <TridharmaRowActions
-            externalUrl={
-              sintaId
-                ? `${SINTA_AUTHOR_PROFILE_URL}${encodeURIComponent(
-                    sintaId,
-                  )}?view=iprs`
-                : null
-            }
-            externalLabel={`Buka di SINTA: ${r.judul}`}
+            detailHref={detailHref(r.id)}
+            detailLabel={`Lihat detail HKI: ${r.judul}`}
             canUpdate={r.bisa_diubah}
             editHref={`${EDIT_PATH}?id=${r.id}`}
             editLabel={`Edit HKI: ${r.judul}`}
@@ -254,6 +228,9 @@ async function HkiContent({
   const bisaSinkron = personal && milikSendiri;
 
   const page = toPositiveInt(firstParam(sp.page)) ?? 1;
+  // Filter dan halaman daftar ikut dibawa, supaya tombol Kembali di detail tidak kehilangan posisi.
+  const detailHref = (id: number) =>
+    buildTridharmaHref(`${BASE_PATH}/${id}`, sp, FILTER_KEYS, page);
   const pageSize =
     PAGE_SIZES.find((s) => s === toPositiveInt(firstParam(sp.pageSize))) ??
     DEFAULT_PAGE_SIZE;
@@ -291,9 +268,6 @@ async function HkiContent({
         : Promise.resolve(null),
     ]);
 
-  const sintaByDosenId = new Map<number, string | null>(
-    daftarSemua.map((d: ApiDosenItem) => [d.id, d.sinta_id]),
-  );
   const daftarDosen = daftarSemua.filter((d) => d.id !== session?.dosen_id);
 
   const rows = listRes?.items ?? [];
@@ -373,7 +347,7 @@ async function HkiContent({
                 {DEFAULT_PAGE_SIZE} terbaru dari {totalScope} HKI
               </p>
             }
-            columns={getHkiColumns(1, sintaByDosenId, dosenId)}
+            columns={getHkiColumns(1, detailHref)}
             data={rows}
             getRowKey={(r) => r.id}
             emptyState={{
@@ -439,8 +413,7 @@ async function HkiContent({
             }
             columns={getHkiColumns(
               (page - 1) * pageSize + 1,
-              sintaByDosenId,
-              dosenId,
+              detailHref,
             )}
             data={rows}
             getRowKey={(r) => r.id}
