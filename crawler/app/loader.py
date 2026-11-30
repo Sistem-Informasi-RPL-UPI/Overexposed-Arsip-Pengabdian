@@ -408,10 +408,12 @@ def backfill_anggota(conn):
     """Sambungkan anggota lama yang belum cocok ke dosen yang baru masuk, tanpa crawling ulang."""
     with conn.cursor() as cur:
         cur.execute(
-            """UPDATE kegiatan_anggota a
+            """UPDATE kegiatan_anggota AS a
                SET dosen_id = d.id
                FROM dosen d
-               WHERE d.nama_normal = a.nama_normal AND a.dosen_id IS NULL"""
+               WHERE d.nama_normal = a.nama_normal AND a.dosen_id IS NULL
+                 AND d.nama_normal <> ''
+                 AND (SELECT COUNT(*) FROM dosen x WHERE x.nama_normal = d.nama_normal) = 1"""
         )
     conn.commit()
 
