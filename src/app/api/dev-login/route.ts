@@ -98,11 +98,18 @@ export async function GET(request: NextRequest) {
       role === "Staff Kaprodi" ||
       role === "Admin"
     ) {
-      const dosen = await db.dosen.findUnique({
-        where: { user_id: dummyUser.sub },
-        select: { id: true },
-      });
-      dosenId = dosen?.id ?? null;
+      try {
+        const dosen = await db.dosen.findUnique({
+          where: { user_id: dummyUser.sub },
+          select: { id: true },
+        });
+        dosenId = dosen?.id ?? null;
+      } catch (dbErr) {
+        console.warn(
+          "[dev-login] Gagal menghubungi database untuk cek dosen_id, melanjutkan dengan dosen_id = null:",
+          dbErr,
+        );
+      }
     }
 
     await recordAuthLog({

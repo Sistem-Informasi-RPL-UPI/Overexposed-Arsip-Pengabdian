@@ -15,14 +15,16 @@ import {
   HeartHandshake,
   ClipboardCheck,
   BookOpen,
+  LogIn,
   LogOut,
+  Menu,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { getArsipPermissions } from "@/lib/rbac";
-import Image from "next/image";
 
 type Permissions = ReturnType<typeof getArsipPermissions>;
 
@@ -115,21 +117,36 @@ function isNavItemActive(pathname: string, item: NavItem): boolean {
   );
 }
 
-function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+function NavLink({
+  item,
+  active,
+  onSelect,
+}: {
+  item: NavItem;
+  active: boolean;
+  onSelect?: () => void;
+}) {
   const Icon = item.icon;
   return (
     <Link
       href={item.href}
+      onClick={onSelect}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-15 w-full items-center gap-3 rounded-xl px-4 text-lg transition-colors",
+        "group flex h-13 w-full items-center gap-3 rounded-xl px-4 text-base transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.99] motion-reduce:transition-none lg:h-15 lg:text-lg",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
-          ? "bg-[#0000B8] font-semibold text-white"
-          : "font-normal text-slate-500 hover:bg-slate-100",
+          ? "bg-[#0000B8] font-semibold text-white shadow-sm"
+          : "font-normal text-slate-600 hover:translate-x-1 hover:bg-slate-100 hover:text-slate-900",
       )}
     >
-      <Icon className="size-7 shrink-0" strokeWidth={1.75} />
+      <Icon
+        className={cn(
+          "size-6 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:size-7",
+          !active && "group-hover:scale-105",
+        )}
+        strokeWidth={1.75}
+      />
       <span className="truncate">{item.label}</span>
     </Link>
   );
@@ -137,14 +154,19 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 function Logo() {
   return (
-    <Image
-      src="/RPL.svg"
-      alt="Logo SI RPL UPI"
-      width={56}
-      height={56}
-      priority
-      className="size-14 shrink-0 object-contain"
-    />
+    <svg
+      viewBox="0 0 56 56"
+      className="size-12 shrink-0 lg:size-14"
+      aria-hidden="true"
+    >
+      <path d="M22 4 L50 28 L22 52 L22 40 L36 28 L22 16 Z" fill="#14234F" />
+      <path
+        d="M4 10 L24 28 L4 46 L4 36 L14 28 L4 20 Z"
+        fill="#F5A300"
+        stroke="#14234F"
+        strokeWidth="2"
+      />
+    </svg>
   );
 }
 
@@ -162,8 +184,33 @@ export function AppSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = React.useState(false);
+  // Simpan pathname saat drawer dibuka agar otomatis tertutup ketika rute berpindah tanpa useEffect
+  const [openPathname, setOpenPathname] = React.useState<string | null>(null);
+  const mobileOpen = openPathname === pathname;
+  const closeMobile = React.useCallback(() => setOpenPathname(null), []);
+
+  // Tutup drawer dengan tombol Escape dan kunci scroll body saat drawer terbuka
+  React.useEffect(() => {
+    if (!mobileOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeMobile();
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen, closeMobile]);
 
   const handleLogout = React.useCallback(async () => {
+    closeMobile();
     if (onLogout) {
       onLogout();
       return;
@@ -177,7 +224,7 @@ export function AppSidebar({
       router.replace("/login");
       router.refresh();
     }
-  }, [onLogout, router]);
+  }, [closeMobile, onLogout, router]);
 
   // Sembunyikan menu yang izinnya tidak dimiliki user.
   const visibleGroups = React.useMemo(
@@ -193,40 +240,55 @@ export function AppSidebar({
     [permissions],
   );
 
-  return (
-    <aside
-      className={cn(
-        "inset-y-0 left-0 z-40 flex w-64 flex-col overflow-y-auto bg-white",
-        className,
-      )}
-      {...props}
-    >
-      {/* Header + navigasi */}
+  const isLoginPage =
+    pathname === "/login" || pathname.startsWith("/login/");
+  if (isLoginPage) {
+    return null;
+  }
+
+  const isAuthenticated = Boolean(permissions?.isAuthenticated);
+
+  const renderSidebarContent = (onItemSelect?: () => void) => (
+    <>
       <div className="flex w-full flex-1 flex-col overflow-y-auto">
-        <div className="flex items-center gap-2 px-4 py-6">
-          <Logo />
-          <div className="leading-tight">
-            <p className="text-base font-extrabold tracking-wider text-[#0A2A8F]">
-              SI RPL UPI
-            </p>
-            <p className="text-sm font-semibold text-slate-700">
-              Arsip Program Studi - Data Tridharma Dosen
-            </p>
+        <div className="flex items-center justify-between gap-2 px-4 py-5 lg:py-6">
+          <div className="flex items-center gap-2">
+            <Logo />
+            <div className="leading-tight">
+              <p className="text-base font-extrabold tracking-wider text-[#0A2A8F]">
+                SI RPL UPI
+              </p>
+              <p className="text-xs font-semibold text-slate-700 lg:text-sm">
+                Arsip Program Studi - Data Tridharma Dosen
+              </p>
+            </div>
           </div>
+
+          {onItemSelect && (
+            <button
+              type="button"
+              onClick={onItemSelect}
+              aria-label="Tutup menu navigasi"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-600 transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:rotate-90 hover:bg-slate-100 hover:text-slate-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0000B8] motion-reduce:transition-none lg:hidden"
+            >
+              <X className="size-6" aria-hidden />
+            </button>
+          )}
         </div>
 
         <nav
-          className="flex w-full flex-col gap-2 px-2"
+          className="flex w-full flex-col gap-1.5 px-2 pb-4 lg:gap-2"
           aria-label="Navigasi utama"
         >
           <NavLink
             item={mainItem}
             active={isNavItemActive(pathname, mainItem)}
+            onSelect={onItemSelect}
           />
 
           {visibleGroups.map((group) => (
             <div key={group.title} className="mt-4 flex flex-col gap-1">
-              <p className="px-4 pb-1 text-sm font-bold uppercase tracking-widest text-slate-500">
+              <p className="px-4 pb-1 text-xs font-bold uppercase tracking-widest text-slate-500 lg:text-sm">
                 {group.title}
               </p>
               {group.items.map((item) => (
@@ -234,6 +296,7 @@ export function AppSidebar({
                   key={item.href}
                   item={item}
                   active={isNavItemActive(pathname, item)}
+                  onSelect={onItemSelect}
                 />
               ))}
             </div>
@@ -242,18 +305,91 @@ export function AppSidebar({
       </div>
 
       {/* Footer */}
-      <div className="w-full bg-[#F1F2FE] px-4 py-6">
-        <Button
-          variant="ghost"
-          onClick={handleLogout}
-          disabled={loggingOut}
-          className="h-auto gap-2 p-0 text-lg font-semibold text-red-700 hover:bg-transparent hover:text-red-800"
-        >
-          <LogOut className="size-6" strokeWidth={2} />
-          {loggingOut ? "Keluar..." : "Keluar Sistem"}
-        </Button>
+      <div className="w-full bg-[#F1F2FE] px-4 py-5 lg:py-6">
+        {isAuthenticated ? (
+          <Button
+            variant="ghost"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="h-auto gap-2 p-0 text-base font-semibold text-red-700 hover:bg-transparent hover:text-red-800 lg:text-lg"
+          >
+            <LogOut className="size-6" strokeWidth={2} />
+            {loggingOut ? "Keluar..." : "Keluar Sistem"}
+          </Button>
+        ) : (
+          <Link
+            href="/login"
+            onClick={onItemSelect}
+            className="inline-flex items-center gap-2 text-base font-semibold text-[#00288e] hover:text-[#1e40af] lg:text-lg"
+          >
+            <LogIn className="size-6" strokeWidth={2} />
+            Masuk Sistem
+          </Link>
+        )}
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Tombol Hamburger (hanya tampil di tablet ke bawah, < 1024px) */}
+      <button
+        type="button"
+        onClick={() => setOpenPathname(pathname)}
+        aria-label="Buka menu navigasi"
+        aria-expanded={mobileOpen}
+        aria-controls="mobile-sidebar-drawer"
+        className={cn(
+          "fixed left-3 top-2.5 z-40 flex size-11 items-center justify-center rounded-xl bg-[#f2f3ff] text-[#00288e] shadow-sm transition-[background-color,transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#e2e7ff] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00288e] motion-reduce:transition-none lg:hidden",
+          mobileOpen && "pointer-events-none scale-90 opacity-0",
+        )}
+      >
+        <Menu className="size-6" aria-hidden />
+      </button>
+
+      {/* Backdrop & Drawer untuk Tablet / Mobile (< 1024px) */}
+      <div
+        className={cn(
+          "fixed inset-0 z-50 lg:hidden",
+          mobileOpen ? "pointer-events-auto" : "pointer-events-none",
+        )}
+        role="dialog"
+        aria-modal={mobileOpen ? "true" : undefined}
+        aria-hidden={!mobileOpen}
+        aria-label="Menu navigasi"
+      >
+        <div
+          aria-hidden="true"
+          onClick={closeMobile}
+          className={cn(
+            "fixed inset-0 bg-black/45 backdrop-blur-[2px] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            mobileOpen ? "opacity-100" : "opacity-0",
+          )}
+        />
+
+        <aside
+          id="mobile-sidebar-drawer"
+          inert={!mobileOpen ? true : undefined}
+          className={cn(
+            "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none",
+            mobileOpen ? "translate-x-0" : "-translate-x-full",
+          )}
+        >
+          {renderSidebarContent(closeMobile)}
+        </aside>
+      </div>
+
+      {/* Sidebar Desktop (>= 1024px) */}
+      <aside
+        className={cn(
+          "inset-y-0 left-0 z-30 hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-[#eaedff] bg-white lg:flex",
+          className,
+        )}
+        {...props}
+      >
+        {renderSidebarContent()}
+      </aside>
+    </>
   );
 }
 

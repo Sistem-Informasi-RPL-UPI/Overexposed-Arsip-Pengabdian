@@ -34,40 +34,21 @@ const getSessionOnce = React.cache(getSession);
 
 async function SidebarSlot() {
   const session = await getSessionOnce();
-  if (!session) return null; // belum login (mis. /login): tanpa sidebar
-
+  // Guest (session === null) tetap mendapat permissions role "Umum" agar sidebar Tridharma tetap tampil.
   const permissions = getArsipPermissions(session);
 
-  // Hapus setelah beres. Lihat di terminal server, bukan console browser.
-  console.log("[SidebarSlot] permissions:", permissions);
-
-  return (
-    <AppSidebar permissions={permissions} className="sticky top-0 h-screen" />
-  );
+  return <AppSidebar permissions={permissions} className="sticky top-0 h-screen" />;
 }
 
 async function TopBarSlot() {
-  const session = await getSessionOnce();
-  if (!session) return null;
-
   return <TopBar />;
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="id"
-      className={cn(
-        "h-full",
-        "antialiased",
-        lexend.variable,
-        plusJakartaSans.variable,
-        "font-sans",
-        geist.variable,
-      )}
-    >
+    <html lang="id" className={cn("h-full", "antialiased", lexend.variable, plusJakartaSans.variable, "font-sans", geist.variable)}>
       <body className="min-h-screen flex flex-row bg-[#faf8ff] text-(--color-text-primary)">
-        <React.Suspense fallback={<div className="w-64 shrink-0" />}>
+        <React.Suspense fallback={<div className="hidden w-64 shrink-0 lg:block" />}>
           <SidebarSlot />
         </React.Suspense>
 
@@ -76,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <TopBarSlot />
           </React.Suspense>
           {children}
-           <Toaster position="bottom-right" richColors closeButton />
+          <Toaster position="bottom-right" richColors closeButton />
         </main>
       </body>
     </html>
