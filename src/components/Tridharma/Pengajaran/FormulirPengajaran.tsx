@@ -9,7 +9,10 @@ import {
   CheckCircle2,
   ChevronDown,
   Loader2,
+  Paperclip,
+  Plus,
   Send,
+  Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -109,7 +112,16 @@ type KerangkaProps = {
   /** Mengembalikan payload JSON, atau string berisi pesan kesalahan validasi. */
   bangunPayload: () => Record<string, unknown> | string;
   children: (submitting: boolean) => React.ReactNode;
+  /** Kartu tambahan di bawah kartu utama (opsional). */
+  kartuTambahan?: React.ReactNode;
+  /**
+   * Langkah lanjutan setelah simpan berhasil (boleh async), mis. mengirim berkas satu per satu.
+   * Boleh mengubah tujuan, pesan sukses, atau memberi peringatan.
+   */
+  sesudahBerhasil?: (body: { data?: { id?: number } }) => Promise<HasilLanjutan | void>;
 };
+
+type HasilLanjutan = { href?: string; pesan?: string; peringatan?: string };
 
 function Kerangka({
   judul,
@@ -122,6 +134,8 @@ function Kerangka({
   pesanSukses,
   bangunPayload,
   children,
+  kartuTambahan,
+  sesudahBerhasil,
 }: KerangkaProps) {
   const router = useRouter();
   const modeEdit = id !== undefined;
@@ -151,13 +165,26 @@ function Kerangka({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      const body = (await res.json().catch(() => null)) as {
+        message?: string;
+        data?: { id?: number };
+      } | null;
       if (!res.ok) {
         setError(body?.message ?? "Gagal menyimpan data.");
         return;
       }
-      toast.success(body?.message ?? pesanSukses);
-      router.push(kembaliHref);
+      let href = kembaliHref;
+      let pesan = body?.message ?? pesanSukses;
+      let peringatan: string | undefined;
+      if (body && sesudahBerhasil) {
+        const lanjut = await sesudahBerhasil(body);
+        if (lanjut?.href) href = lanjut.href;
+        if (lanjut?.pesan) pesan = lanjut.pesan;
+        peringatan = lanjut?.peringatan;
+      }
+      if (peringatan) toast.warning(peringatan, { duration: 9000 });
+      else toast.success(pesan);
+      router.push(href);
       router.refresh();
     } catch {
       setError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
@@ -213,6 +240,12 @@ function Kerangka({
             {children(submitting)}
           </fieldset>
         </section>
+
+        {kartuTambahan && (
+          <fieldset disabled={submitting} className="m-0 min-w-0 border-0 p-0">
+            {kartuTambahan}
+          </fieldset>
+        )}
       </div>
 
       <div className="sticky bottom-0 flex h-20 items-center justify-between gap-4 bg-[var(--color-bg-surface)]/95 px-8 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-[6px]">
@@ -246,6 +279,132 @@ function Kerangka({
   );
 }
 
+/* ---------- Lampiran berkas saat menambah kelas ---------- */
+
+type BarisBerkas = { key: number; jenis: string; judul: string; link: string; fokus: boolean };
+
+function LampiranBerkas({
+  baris,
+  setBaris,
+  nextKey,
+}: {
+  baris: BarisBerkas[];
+  setBaris: React.Dispatch<React.SetStateAction<BarisBerkas[]>>;
+  nextKey: React.MutableRefObject<number>;
+}) {
+  const tambah = (jenis: string) =>
+    setBaris((b) => [...b, { key: nextKey.current++, jenis, judul: "", link: "", fokus: true }]);
+  const ubah = (key: number, patch: Partial<BarisBerkas>) =>
+    setBaris((b) => b.map((x) => (x.key === key ? { ...x, ...patch, fokus: false } : x)));
+
+  return (
+    <section className={cardClass}>
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <Paperclip className="size-5 text-[var(--color-primary-strong)]" aria-hidden />
+        <h2 className={cn(headingFont, "text-xl font-bold leading-7 text-[var(--color-text-ink)]")}>
+          Berkas Pengajaran
+        </h2>
+        <span className="rounded-full bg-[var(--color-tint-secondary)] px-2.5 py-0.5 text-[11px] font-bold tracking-[0.44px] text-[var(--color-primary-strong)]">
+          Opsional
+        </span>
+      </div>
+      <p className="mb-5 text-[13px] leading-[18px] text-[var(--color-text-secondary)]">
+        Lampirkan link RPS, slide, soal ujian, dan lainnya sekarang supaya tidak perlu membuka kelasnya lagi.
+        Bisa juga dilewati dan ditambahkan nanti dari halaman detail kelas.
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Tambah berkas cepat">
+        <span className="text-xs font-semibold text-[var(--color-text-secondary)]">Tambah cepat:</span>
+        {JENIS_BERKAS_OPSI.map((j) => (
+          <button
+            key={j}
+            type="button"
+            onClick={() => tambah(j)}
+            className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--color-tint-primary)] px-3 text-xs font-semibold text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-strong)]"
+          >
+            <Plus className="size-3" aria-hidden />
+            {j}
+          </button>
+        ))}
+      </div>
+
+      {baris.length > 0 && (
+        <ul className="mt-5 flex flex-col gap-3">
+          {baris.map((b, i) => (
+            <li
+              key={b.key}
+              className="grid gap-3 rounded-lg bg-[var(--color-tint-primary)] p-3 sm:grid-cols-[150px_1fr_1.4fr_auto] sm:items-start"
+            >
+              <div className="relative">
+                <select
+                  aria-label={`Jenis berkas ${i + 1}`}
+                  value={b.jenis}
+                  onChange={(e) => ubah(b.key, { jenis: e.target.value })}
+                  className={selectClass}
+                >
+                  <option value="" disabled>
+                    Jenis
+                  </option>
+                  {JENIS_BERKAS_OPSI.map((j) => (
+                    <option key={j} value={j}>
+                      {j}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-[var(--color-text-secondary)]"
+                  aria-hidden
+                />
+              </div>
+              <Input
+                aria-label={`Judul berkas ${i + 1} (opsional)`}
+                maxLength={200}
+                value={b.judul}
+                onChange={(e) => ubah(b.key, { judul: e.target.value })}
+                placeholder="Judul (opsional)"
+                className={inputClass}
+              />
+              <Input
+                aria-label={`Link berkas ${i + 1}`}
+                inputMode="url"
+                autoFocus={b.fokus}
+                value={b.link}
+                onChange={(e) => ubah(b.key, { link: e.target.value })}
+                placeholder="https://drive.google.com/..."
+                className={inputClass}
+              />
+              <button
+                type="button"
+                onClick={() => setBaris((x) => x.filter((r) => r.key !== b.key))}
+                aria-label={`Hapus baris berkas ${i + 1}`}
+                title="Hapus baris"
+                className="flex size-11 items-center justify-center rounded-lg text-[var(--color-danger-solid)] hover:bg-[var(--color-bg-surface)]"
+              >
+                <Trash2 className="size-4" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => tambah("")}
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--color-tint-secondary)] px-4 text-sm font-semibold text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-sky)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-strong)]"
+        >
+          <Plus className="size-4" aria-hidden />
+          Tambah Berkas Lain
+        </button>
+        <p className="flex items-center gap-1.5 text-[13px] leading-[18px] text-[var(--color-text-secondary)]">
+          <CheckCircle2 className="size-[13px] shrink-0 text-[var(--color-success-text)]" aria-hidden />
+          Berkas tidak diunggah. Cukup tempel link dan pastikan aksesnya sudah dibagikan.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 /* ---------- Formulir Kelas ---------- */
 
 export interface OpsiMatkul {
@@ -258,7 +417,7 @@ export interface OpsiMatkul {
 export function FormulirKelas({
   matkul,
   awal,
-  kembaliHref = "/tridharma/pengajaran",
+  kembaliHref,
 }: {
   matkul: OpsiMatkul[];
   awal?: { id: number; matkul_id: number; tahun_ajaran: string; semester: Semester };
@@ -267,7 +426,16 @@ export function FormulirKelas({
   const [matkulId, setMatkulId] = React.useState(awal ? String(awal.matkul_id) : "");
   const [tahun, setTahun] = React.useState(awal?.tahun_ajaran ?? tahunAjaranSekarang());
   const [semester, setSemester] = React.useState<string>(awal?.semester ?? "");
+  const [baris, setBaris] = React.useState<BarisBerkas[]>([]);
+  const nextKey = React.useRef(1);
   const modeEdit = awal !== undefined;
+
+  // Edit kembali ke detail kelas itu. Tambah baru menuju detail kelas yang baru dibuat (lihat sesudahBerhasil).
+  const tujuanKembali =
+    kembaliHref ?? (awal ? `/tridharma/pengajaran/kelas/${awal.id}` : "/tridharma/pengajaran");
+
+  // Baris yang benar-benar kosong diabaikan; baris yang sebagian terisi harus dilengkapi
+  const barisTerisi = baris.filter((b) => b.jenis || b.judul.trim() || b.link.trim());
 
   return (
     <Kerangka
@@ -275,15 +443,73 @@ export function FormulirKelas({
       judulKartu="Informasi Kelas"
       endpoint="/api/tridarma/pengajaran/kelas"
       id={awal?.id}
-      kembaliHref={kembaliHref}
-      kembaliLabel="Batal / Kembali ke Daftar Kelas"
-      tombolSimpan={modeEdit ? "Simpan Perubahan" : "Simpan Kelas"}
+      kembaliHref={tujuanKembali}
+      kembaliLabel={modeEdit ? "Batal / Kembali ke Detail Kelas" : "Batal / Kembali ke Daftar Kelas"}
+      tombolSimpan={
+        modeEdit
+          ? "Simpan Perubahan"
+          : barisTerisi.length > 0
+            ? `Simpan Kelas & ${barisTerisi.length} Berkas`
+            : "Simpan Kelas"
+      }
       pesanSukses="Kelas berhasil disimpan."
+      sesudahBerhasil={async (body) => {
+        const kelasId = body.data?.id;
+        if (modeEdit || !kelasId) return;
+        const href = `/tridharma/pengajaran/kelas/${kelasId}`;
+        if (barisTerisi.length === 0) return { href };
+
+        // Kelas sudah tersimpan; berkas dikirim satu per satu lewat endpoint berkas yang sudah ada.
+        let berhasil = 0;
+        const gagal: string[] = [];
+        for (const b of barisTerisi) {
+          try {
+            const res = await fetch("/api/tridarma/pengajaran/berkas_pengajaran", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                kelas_id: kelasId,
+                jenis: b.jenis,
+                judul: b.judul.trim() || null,
+                link: b.link.trim(),
+              }),
+            });
+            if (res.ok) {
+              berhasil++;
+            } else {
+              const err = (await res.json().catch(() => null)) as { message?: string } | null;
+              gagal.push(`${b.jenis}: ${err?.message ?? "gagal disimpan"}`);
+            }
+          } catch {
+            gagal.push(`${b.jenis}: tidak dapat terhubung ke server`);
+          }
+        }
+
+        if (gagal.length === 0) {
+          return { href, pesan: `Kelas dan ${berhasil} berkas berhasil ditambahkan.` };
+        }
+        return {
+          href,
+          peringatan: `Kelas tersimpan, tetapi ${gagal.length} dari ${barisTerisi.length} berkas gagal (${gagal.join("; ")}). Tambahkan ulang lewat tombol "Tambah Berkas" di halaman ini.`,
+        };
+      }}
+      kartuTambahan={
+        modeEdit ? undefined : <LampiranBerkas baris={baris} setBaris={setBaris} nextKey={nextKey} />
+      }
       bangunPayload={() => {
         if (!matkulId) return "Pilih mata kuliah terlebih dahulu.";
         if (!/^\d{4}\/\d{4}$/.test(tahun.trim()))
           return "Tahun ajaran harus berformat YYYY/YYYY (contoh: 2025/2026).";
         if (!semester) return "Pilih semester Ganjil atau Genap.";
+
+        // Berkas divalidasi di sini (sebelum kelas dibuat) supaya kelas tidak tersimpan kalau isiannya salah
+        if (!modeEdit) {
+          for (const [i, b] of barisTerisi.entries()) {
+            if (!b.jenis) return `Berkas ke-${i + 1}: pilih jenis berkasnya.`;
+            if (!/^https?:\/\/\S+$/i.test(b.link.trim()))
+              return `Berkas ke-${i + 1} (${b.jenis}): link harus berupa URL yang diawali http:// atau https://, atau hapus barisnya.`;
+          }
+        }
         return { matkul_id: Number(matkulId), tahun_ajaran: tahun.trim(), semester };
       }}
     >

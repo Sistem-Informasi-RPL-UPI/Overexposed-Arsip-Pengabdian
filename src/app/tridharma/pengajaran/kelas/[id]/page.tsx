@@ -193,6 +193,18 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
           description: milik
             ? "Tambahkan link RPS, slide, soal ujian, atau berkas lain untuk kelas ini."
             : "Belum ada berkas yang dilampirkan untuk kelas ini.",
+          action: milik ? (
+            <Link
+              href={`${FORM_BERKAS}?kelas=${kelas.id}`}
+              className={cn(
+                buttonVariants(),
+                "h-auto min-h-[40px] gap-2 rounded-lg bg-[var(--color-primary-strong)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-inverse)] shadow-sm hover:bg-[var(--color-primary)]",
+              )}
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Tambah Berkas Pertama
+            </Link>
+          ) : undefined,
         }}
       />
     </>
