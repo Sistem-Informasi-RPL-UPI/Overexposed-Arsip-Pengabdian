@@ -17,7 +17,7 @@ import {
   type ApiBukuItem,
 } from "@/lib/tridarma-api-client";
 import DataTable, { type DataTableColumn } from "@/components/Arsip/DataTable";
-import DaftarDosen from "@/components/Tridharma/DaftarDosen";
+import DaftarDosen, { pilihanDosen } from "@/components/Tridharma/DaftarDosen";
 import HapusTridharmaButton from "@/components/Tridharma/HapusTridharmaButton";
 import { PageSizeSelect } from "@/components/Tridharma/PageSizeSelect";
 import {
@@ -178,7 +178,7 @@ async function BukuContent({
         : Promise.resolve(null),
     ]);
 
-  const daftarDosen = daftarSemua.filter((d) => d.id !== session?.dosen_id);
+  const daftarDosen = pilihanDosen(daftarSemua, dosenId, session?.dosen_id);
 
   const rows = listRes?.items ?? [];
   const total = listRes?.pagination.total ?? 0;
@@ -242,6 +242,7 @@ async function BukuContent({
         <>
           <DaftarDosen
             dosen={daftarDosen}
+            idSaya={session?.dosen_id}
             hrefBase={`${BASE_PATH}?dosen=`}
             desc={`${daftarDosen.length} dosen`}
           />
@@ -281,6 +282,7 @@ async function BukuContent({
         <>
           <DaftarDosen
             dosen={daftarDosen}
+            idSaya={session?.dosen_id}
             hrefBase={`${BASE_PATH}?dosen=`}
             desc={`${daftarDosen.length} dosen`}
           />

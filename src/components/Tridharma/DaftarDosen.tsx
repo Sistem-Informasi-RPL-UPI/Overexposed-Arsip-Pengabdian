@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRight, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type Dosen = { id: number; nama: string | null; departemen: string | null };
 
@@ -13,15 +14,30 @@ function inisial(nama: string) {
     .toUpperCase();
 }
 
+/**
+ * Pilihan dosen untuk halaman tridarma: dosen yang sedang ditampilkan disembunyikan, dan dosen milik akun
+ * yang login diletakkan paling depan supaya mudah kembali ke datanya sendiri.
+ */
+export function pilihanDosen<T extends { id: number }>(
+  semua: T[],
+  tampil: number | undefined,
+  saya: number | null | undefined,
+): T[] {
+  const pilihan = semua.filter((d) => d.id !== tampil);
+  return [...pilihan.filter((d) => d.id === saya), ...pilihan.filter((d) => d.id !== saya)];
+}
+
 // Daftar dosen yang bisa diklik (dipakai Mahasiswa/Staff/Umum untuk memilih dosen)
 export default function DaftarDosen({
   dosen,
   hrefBase,
   desc,
+  idSaya,
 }: {
   dosen: Dosen[];
   hrefBase: string; // contoh: "/tridharma/publikasi?dosen=" (id ditambahkan di belakangnya)
   desc?: string;
+  idSaya?: number | null; // kartu dosen ini diberi penanda "Anda"
 }) {
   return (
     <section className="overflow-hidden rounded-xl bg-[var(--color-bg-surface)] shadow-sm">
@@ -41,7 +57,10 @@ export default function DaftarDosen({
             <li key={d.id}>
               <Link
                 href={`${hrefBase}${d.id}`}
-                className="flex items-center gap-3 rounded-lg bg-[var(--color-tint-primary)] p-3 hover:bg-[var(--color-tint-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-strong)]/40"
+                className={cn(
+                  "flex items-center gap-3 rounded-lg bg-[var(--color-tint-primary)] p-3 hover:bg-[var(--color-tint-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-strong)]/40",
+                  d.id === idSaya && "ring-2 ring-inset ring-[var(--color-primary-strong)]",
+                )}
               >
                 <span
                   aria-hidden
@@ -55,6 +74,11 @@ export default function DaftarDosen({
                     {d.departemen ?? "Rekayasa Perangkat Lunak"}
                   </span>
                 </span>
+                {d.id === idSaya && (
+                  <span className="shrink-0 rounded-full bg-[var(--color-primary-strong)] px-2 py-0.5 text-[11px] font-bold leading-[14px] tracking-[0.44px] text-[var(--color-text-inverse)]">
+                    Anda
+                  </span>
+                )}
                 <ChevronRight className="size-4 shrink-0 text-[var(--color-text-muted)]" aria-hidden />
               </Link>
             </li>
