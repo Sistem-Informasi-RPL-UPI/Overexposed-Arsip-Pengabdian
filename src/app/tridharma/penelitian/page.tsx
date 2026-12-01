@@ -212,13 +212,9 @@ async function PenelitianContent({
       <TridharmaPageHeader
         title="Data Penelitian"
         subtitle={
-          perluPilih
-            ? "Pilih dosen untuk melihat penelitiannya"
-            : milikSendiri
-              ? "Penelitian milik kamu"
-              : dosenProfil?.nama
-                ? `Penelitian ${dosenProfil.nama}`
-                : "Penelitian dosen"
+          !perluPilih && !milikSendiri
+            ? (dosenProfil?.nama ?? "Penelitian dosen")
+            : undefined
         }
         basePath={BASE_PATH}
         showBackToOwnLink={
@@ -235,7 +231,7 @@ async function PenelitianContent({
             : undefined
         }
         createAction={
-          perms.canCreate
+          perms.canCreate && milikSendiri
             ? { href: FORM_PATH, label: "Tambah Penelitian" }
             : undefined
         }

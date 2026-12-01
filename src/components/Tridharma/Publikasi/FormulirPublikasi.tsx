@@ -200,7 +200,7 @@ export default function FormulirPublikasi({
         <p className="mt-1 text-sm text-[var(--color-text-ink)]">
           {modeEdit
             ? "Perubahan langsung tersimpan melalui API /api/tridarma/publikasi/[id]."
-            : "Data yang kamu simpan langsung dikirim ke API /api/tridarma/publikasi."}
+            : "Data yang Anda simpan langsung dikirim ke API /api/tridarma/publikasi."}
         </p>
       </section>
 

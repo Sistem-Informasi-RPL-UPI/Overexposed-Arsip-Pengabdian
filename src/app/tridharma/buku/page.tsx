@@ -25,7 +25,6 @@ import {
   firstParam,
   hasActiveTridharmaFilter,
   toPositiveInt,
-  tridharmaCardClass,
   TridharmaFilterBar,
   TridharmaPageHeader,
   TridharmaRowActions,
@@ -204,46 +203,30 @@ async function BukuContent({
       <TridharmaPageHeader
         title="Data Buku"
         subtitle={
-          perluPilih
-            ? "Pilih dosen untuk melihat bukunya"
-            : milikSendiri
-              ? "Buku milik kamu"
-              : dosenProfil?.nama
-                ? `Buku ${dosenProfil.nama}`
-                : "Buku dosen"
+          !perluPilih && !milikSendiri
+            ? (dosenProfil?.nama ?? "Buku dosen")
+            : undefined
         }
         basePath={BASE_PATH}
         showBackToOwnLink={
           personal && dosenParam !== undefined && !milikSendiri
         }
         backToOwnLabel="Kembali ke buku saya"
+        totalBadge={
+          listRes
+            ? {
+                icon: <FolderOpen className="size-5" aria-hidden />,
+                label: "Total Buku",
+                valueText: `${totalScope} Buku`,
+              }
+            : undefined
+        }
         createAction={
-          perms.canCreate
+          perms.canCreate && milikSendiri
             ? { href: FORM_PATH, label: "Tambah Buku" }
             : undefined
         }
       />
-
-      {listRes && (
-        <section
-          className={cn(
-            tridharmaCardClass,
-            "flex items-center justify-between gap-4 p-5",
-          )}
-        >
-          <div>
-            <p className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.44px] text-[var(--color-text-secondary)]">
-              Total Buku
-            </p>
-            <p className="mt-1 font-heading text-[32px] font-bold leading-10 text-[var(--color-text-ink)]">
-              {totalScope}
-            </p>
-          </div>
-          <span className="flex size-12 items-center justify-center rounded-lg bg-[var(--color-tint-secondary)] text-[var(--color-primary-strong)]">
-            <FolderOpen className="size-6" aria-hidden />
-          </span>
-        </section>
-      )}
 
       {perluPilih ? (
         <>

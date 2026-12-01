@@ -23,9 +23,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import {
+  BERKAS_JUDUL_MAKS,
   JENIS_BERKAS_OPSI,
   SEMESTER_OPSI,
   tahunAjaranSekarang,
+  validasiJudulBerkasOpsional,
   type JenisBerkas,
   type Semester,
 } from "@/lib/pengajaran-config";
@@ -356,14 +358,26 @@ function LampiranBerkas({
                   aria-hidden
                 />
               </div>
-              <Input
-                aria-label={`Judul berkas ${i + 1} (opsional)`}
-                maxLength={200}
-                value={b.judul}
-                onChange={(e) => ubah(b.key, { judul: e.target.value })}
-                placeholder="Judul (opsional)"
-                className={inputClass}
-              />
+              <div className="flex flex-col gap-1">
+                <Input
+                  aria-label={`Judul berkas ${i + 1} (opsional)`}
+                  maxLength={BERKAS_JUDUL_MAKS}
+                  value={b.judul}
+                  onChange={(e) => ubah(b.key, { judul: e.target.value })}
+                  placeholder={`Judul (opsional, maks. ${BERKAS_JUDUL_MAKS} karakter)`}
+                  aria-invalid={Boolean(validasiJudulBerkasOpsional(b.judul))}
+                  className={cn(
+                    inputClass,
+                    validasiJudulBerkasOpsional(b.judul) &&
+                      "border-[var(--color-danger-solid)] focus-visible:border-[var(--color-danger-solid)] focus-visible:ring-[var(--color-danger-solid)]",
+                  )}
+                />
+                {validasiJudulBerkasOpsional(b.judul) && (
+                  <p className="text-[11px] font-medium leading-4 text-[var(--color-danger-solid)]">
+                    {validasiJudulBerkasOpsional(b.judul)}
+                  </p>
+                )}
+              </div>
               <Input
                 aria-label={`Link berkas ${i + 1}`}
                 inputMode="url"
@@ -506,6 +520,10 @@ export function FormulirKelas({
         if (!modeEdit) {
           for (const [i, b] of barisTerisi.entries()) {
             if (!b.jenis) return `Berkas ke-${i + 1}: pilih jenis berkasnya.`;
+            const galatJudul = validasiJudulBerkasOpsional(b.judul);
+            if (galatJudul) {
+              return `Berkas ke-${i + 1} (${b.jenis}): ${galatJudul}`;
+            }
             if (!/^https?:\/\/\S+$/i.test(b.link.trim()))
               return `Berkas ke-${i + 1} (${b.jenis}): link harus berupa URL yang diawali http:// atau https://, atau hapus barisnya.`;
           }
@@ -597,6 +615,8 @@ export function FormulirBerkas({
       pesanSukses="Berkas berhasil disimpan."
       bangunPayload={() => {
         if (!jenis) return "Pilih jenis berkas terlebih dahulu.";
+        const galatJudul = validasiJudulBerkasOpsional(judul);
+        if (galatJudul) return galatJudul;
         if (!/^https?:\/\/\S+$/i.test(link.trim()))
           return "Link harus berupa URL yang diawali http:// atau https://.";
         const dasar = {
@@ -632,12 +652,22 @@ export function FormulirBerkas({
               <Input
                 id="judul"
                 name="judul"
-                maxLength={200}
+                maxLength={BERKAS_JUDUL_MAKS}
                 value={judul}
                 onChange={(e) => setJudul(e.target.value)}
-                placeholder="Contoh: Kuis 1 Pertemuan 4"
-                className={inputClass}
+                placeholder={`Contoh: Kuis 1 Pertemuan 4 (maks. ${BERKAS_JUDUL_MAKS} karakter)`}
+                aria-invalid={Boolean(validasiJudulBerkasOpsional(judul))}
+                className={cn(
+                  inputClass,
+                  validasiJudulBerkasOpsional(judul) &&
+                    "border-[var(--color-danger-solid)] focus-visible:border-[var(--color-danger-solid)] focus-visible:ring-[var(--color-danger-solid)]",
+                )}
               />
+              {validasiJudulBerkasOpsional(judul) && (
+                <p className="text-xs font-medium text-[var(--color-danger-solid)]">
+                  {validasiJudulBerkasOpsional(judul)}
+                </p>
+              )}
             </div>
           </div>
 

@@ -187,7 +187,7 @@ export default function FormulirPenelitian({
           <p className="mt-1 text-sm text-[var(--color-text-ink)]">
             {modeEdit
               ? "Perubahan langsung tersimpan melalui API /api/tridarma/kegiatan/[id]."
-              : "Data yang kamu simpan langsung dikirim ke API /api/tridarma/kegiatan."}
+              : "Data yang Anda simpan langsung dikirim ke API /api/tridarma/kegiatan."}
           </p>
         )}
       </section>

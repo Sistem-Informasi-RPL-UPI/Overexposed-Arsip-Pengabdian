@@ -267,7 +267,7 @@ async function DashboardContent({
               {dosenId === undefined
                 ? "Kegiatan dan buku terbaru dari seluruh dosen"
                 : milikSendiri
-                  ? "Kegiatan dan buku milik kamu"
+                  ? "Kegiatan dan buku milik Anda"
                   : `Kegiatan dan buku ${profil?.nama ?? "dosen ini"}`}
             </p>
           }

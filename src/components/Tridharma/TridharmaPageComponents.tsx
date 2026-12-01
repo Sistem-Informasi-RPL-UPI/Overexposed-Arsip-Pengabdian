@@ -74,17 +74,21 @@ export function formatTanggalWib(d: Date): string {
 
 /* ---------- Header Halaman Tridharma ---------- */
 
+export interface TridharmaHeaderBadge {
+  icon: React.ReactNode;
+  label: string;
+  valueText: string;
+  iconClass?: string;
+}
+
 export interface TridharmaPageHeaderProps {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   basePath: string;
   showBackToOwnLink?: boolean;
   backToOwnLabel?: string;
-  totalBadge?: {
-    icon: React.ReactNode;
-    label: string;
-    valueText: string;
-  };
+  totalBadge?: TridharmaHeaderBadge;
+  totalBadges?: TridharmaHeaderBadge[];
   createAction?: {
     href: string;
     label: string;
@@ -98,8 +102,11 @@ export function TridharmaPageHeader({
   showBackToOwnLink = false,
   backToOwnLabel = "Kembali ke data saya",
   totalBadge,
+  totalBadges,
   createAction,
 }: TridharmaPageHeaderProps) {
+  const badges = totalBadges ?? (totalBadge ? [totalBadge] : []);
+
   return (
     <section
       className={cn(
@@ -111,52 +118,60 @@ export function TridharmaPageHeader({
         <h1 className="font-heading text-[28px] font-bold leading-9 tracking-[-0.7px] text-[var(--color-text-ink)]">
           {title}
         </h1>
-        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          {subtitle}
-          {showBackToOwnLink && (
-            <>
-              {" · "}
+        {(subtitle || showBackToOwnLink) && (
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+            {subtitle}
+            {subtitle && showBackToOwnLink && " · "}
+            {showBackToOwnLink && (
               <Link
                 href={basePath}
                 className="font-semibold text-[var(--color-primary-strong)] underline"
               >
                 {backToOwnLabel}
               </Link>
-            </>
-          )}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-4">
-        {totalBadge && (
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-lg bg-[var(--color-tint-secondary)] text-[var(--color-primary-strong)]">
-              {totalBadge.icon}
-            </span>
-            <div>
-              <p className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.44px] text-[var(--color-text-secondary)]">
-                {totalBadge.label}
-              </p>
-              <p className="text-base font-semibold leading-6 text-[var(--color-text-ink)]">
-                {totalBadge.valueText}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {createAction && (
-          <Link
-            href={createAction.href}
-            className={cn(
-              buttonVariants(),
-              "h-auto gap-2 rounded-lg bg-[var(--color-primary-strong)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-inverse)] shadow-sm hover:bg-[var(--color-primary)]",
             )}
-          >
-            <Plus className="size-3.5" aria-hidden />
-            {createAction.label}
-          </Link>
+          </p>
         )}
       </div>
+
+      {(badges.length > 0 || createAction) && (
+        <div className="flex flex-wrap items-center gap-5">
+          {badges.map((badge) => (
+            <div key={badge.label} className="flex items-center gap-3">
+              <span
+                className={cn(
+                  "flex size-10 items-center justify-center rounded-lg",
+                  badge.iconClass ??
+                    "bg-[var(--color-tint-secondary)] text-[var(--color-primary-strong)]",
+                )}
+              >
+                {badge.icon}
+              </span>
+              <div>
+                <p className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.44px] text-[var(--color-text-secondary)]">
+                  {badge.label}
+                </p>
+                <p className="text-base font-semibold leading-6 text-[var(--color-text-ink)]">
+                  {badge.valueText}
+                </p>
+              </div>
+            </div>
+          ))}
+
+          {createAction && (
+            <Link
+              href={createAction.href}
+              className={cn(
+                buttonVariants(),
+                "h-auto gap-2 rounded-lg bg-[var(--color-primary-strong)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-inverse)] shadow-sm hover:bg-[var(--color-primary)]",
+              )}
+            >
+              <Plus className="size-3.5" aria-hidden />
+              {createAction.label}
+            </Link>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -59,11 +59,6 @@ async function MatkulContent({
       <>
         <TridharmaPageHeader
           title="Mata Kuliah"
-          subtitle={
-            kelola
-              ? "Kelola daftar mata kuliah Program Studi RPL"
-              : "Daftar mata kuliah Program Studi RPL"
-          }
           basePath={BASE_PATH}
           createAction={
             kelola
@@ -170,11 +165,6 @@ async function MatkulContent({
     <>
       <TridharmaPageHeader
         title="Mata Kuliah"
-        subtitle={
-          kelola
-            ? "Kelola daftar mata kuliah Program Studi RPL"
-            : "Daftar mata kuliah Program Studi RPL"
-        }
         basePath={BASE_PATH}
         createAction={
           kelola ? { href: FORM_PATH, label: "Tambah Mata Kuliah" } : undefined
