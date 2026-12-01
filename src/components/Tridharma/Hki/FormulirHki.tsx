@@ -36,6 +36,7 @@ type Nilai = {
   jenis: string;
   inventor: string;
   pemegang: string;
+  nomor_permohonan: string;
 };
 
 export interface DataAwalHki {
@@ -45,6 +46,7 @@ export interface DataAwalHki {
   jenis: string;
   inventor: string;
   pemegang: string;
+  nomor_permohonan: string;
 }
 
 export interface FormulirHkiProps {
@@ -119,8 +121,9 @@ export function FormulirHki({
             jenis: dataAwal.jenis,
             inventor: dataAwal.inventor,
             pemegang: dataAwal.pemegang,
+            nomor_permohonan: dataAwal.nomor_permohonan,
           }
-        : { judul: "", tahun: "", jenis: "", inventor: namaSaya ? `${namaSaya}; ` : "", pemegang: "" },
+        : { judul: "", tahun: "", jenis: "", inventor: namaSaya ? `${namaSaya}; ` : "", pemegang: "", nomor_permohonan: "" },
     [dataAwal, namaSaya],
   );
 
@@ -149,7 +152,7 @@ export function FormulirHki({
             nilai?: Partial<Record<keyof Nilai, unknown>>;
           };
           const pulih: Partial<Nilai> = {};
-          for (const k of ["judul", "tahun", "jenis", "inventor", "pemegang"] as const) {
+          for (const k of ["judul", "tahun", "jenis", "inventor", "pemegang", "nomor_permohonan"] as const) {
             if (typeof draf.nilai?.[k] === "string")
               pulih[k] = draf.nilai[k] as string;
           }
@@ -226,6 +229,12 @@ export function FormulirHki({
         judul: nilai.judul.trim(),
         tahun: Number(nilai.tahun),
         jenis: nilai.jenis.trim(),
+        // Saat edit hanya dikirim bila diubah.
+        ...(dataAwal
+          ? nilai.nomor_permohonan !== awal.nomor_permohonan
+            ? { nomor_permohonan: nilai.nomor_permohonan.trim() || null }
+            : {}
+          : { nomor_permohonan: nilai.nomor_permohonan.trim() || null }),
         ...namaDikirim,
       };
 
@@ -441,6 +450,25 @@ export function FormulirHki({
                   />
                 </div>
               </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="nomor_permohonan" className="text-sm font-semibold leading-5 text-[#131b2e]">
+                Nomor Permohonan
+              </Label>
+              <Input
+                id="nomor_permohonan"
+                name="nomor_permohonan"
+                maxLength={100}
+                value={nilai.nomor_permohonan}
+                onChange={(e) => ubah("nomor_permohonan", e.target.value)}
+                aria-describedby="nomor-bantuan"
+                placeholder="Contoh: EC00202140187"
+                className={inputClass}
+              />
+              <p id="nomor-bantuan" className="text-[13px] leading-[18px] text-[#444653]">
+                Isi sesuai sertifikat supaya data yang sudah ada bisa dikenali.
+              </p>
             </div>
 
             <div className="flex flex-col gap-1.5">

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     },
     iprs: {
       findUnique: vi.fn(),
+      findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -75,6 +76,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mocks.getSession.mockResolvedValue({ ...sesi("Dosen"), dosen_id: 7 });
   mocks.db.dosen.findUnique.mockResolvedValue({ id: 7 });
+  mocks.db.iprs.findMany.mockResolvedValue([]);
   mocks.db.$transaction.mockImplementation(
     async (fn: (tx: typeof mocks.db) => Promise<unknown>) => fn(mocks.db),
   );
@@ -229,6 +231,19 @@ describe("POST /api/tridarma/iprs", () => {
     expect(res.status).toBe(409);
     expect(await baca(res)).toEqual({ message: "IPRS ini sudah ada di data." });
     expect(mocks.db.iprsDosen.create).not.toHaveBeenCalled();
+  });
+
+  it("kunci tidak ketemu, judul dan tahun sama dengan data bernomor beda kosong: ditautkan", async () => {
+    mocks.db.iprs.findUnique.mockResolvedValue(null);
+    mocks.db.iprs.findMany.mockResolvedValue([
+      { id: 88, judul: BODY_VALID.judul.toUpperCase(), inventor: "Nama Lain", nomor_permohonan: null, iprs_dosen: [] },
+    ]);
+    const res = await POST(jsonRequest(URL_IPRS, "POST", BODY_VALID));
+
+    expect(res.status).toBe(200);
+    expect((await baca(res)).data).toMatchObject({ ditautkan: true, id: 88 });
+    expect(mocks.db.iprs.findMany.mock.calls[0][0].where).toEqual({ tahun: BODY_VALID.tahun });
+    expect(mocks.db.iprs.create).not.toHaveBeenCalled();
   });
 
   it("409 saat race condition P2002 pada create", async () => {

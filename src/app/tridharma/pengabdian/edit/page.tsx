@@ -46,6 +46,7 @@ async function EditGuard({
         sumberDana: detail.sumber_dana,
         dana: detail.dana_nominal,
         penulis,
+        skema: detail.skema,
       }}
       kembaliHref="/tridharma/pengabdian"
     />

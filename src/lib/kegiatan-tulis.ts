@@ -12,6 +12,7 @@ import {
 } from "@/lib/kegiatan";
 import { normNama } from "@/lib/kunci";
 import { catatLog, type AksiLog } from "@/lib/log-aktivitas";
+import { namaMirip } from "@/lib/nama-penulis";
 import type { LocalSessionPayload } from "@/lib/session";
 import { SUMBER_MANUAL } from "@/lib/tridarma";
 import { detailKegiatan } from "@/lib/tridarma-data";
@@ -48,10 +49,10 @@ function catat(pengguna: Pengguna, aksi: AksiLog, judul: string) {
  * Nama dosen dari SINTA. Kosong sampai sinkron pertama, dan pengguna yang belum sinkron ditolak, supaya nama di
  * baris manual sama dengan nama SINTA dan crawl tidak menambah baris kedua untuk orang yang sama.
  */
-async function ambilIdentitas(dosenId: number): Promise<{ namaNormal: string } | null> {
+async function ambilIdentitas(dosenId: number): Promise<{ nama: string; namaNormal: string } | null> {
   const dosen = await db.dosen.findUnique({ where: { id: dosenId }, select: { nama: true, nama_normal: true } });
   const namaNormal = dosen?.nama_normal?.trim() || (dosen?.nama ? normNama(dosen.nama) : "");
-  return dosen?.nama && namaNormal ? { namaNormal } : null;
+  return dosen?.nama && namaNormal ? { nama: dosen.nama, namaNormal } : null;
 }
 
 /** nama_normal -> dosen_id, hanya untuk nama yang cocok dengan tepat satu dosen (sama dengan `muat_peta_dosen` di crawler). */
@@ -83,7 +84,7 @@ export async function tambahKegiatan(args: {
 
   const ada = await db.kegiatan.findUnique({
     where: { kunci },
-    select: { id: true, judul: true, sumber: true, anggota: { select: { nama_normal: true, dosen_id: true, peran: true } } },
+    select: { id: true, judul: true, sumber: true, anggota: { select: { nama: true, nama_normal: true, dosen_id: true, peran: true } } },
   });
 
   if (ada) {
@@ -91,12 +92,15 @@ export async function tambahKegiatan(args: {
     if (sudahTertaut) return galat(409, PESAN_KEGIATAN_DUPLIKAT);
 
     // Data yang sama sudah ada (sinta atau manual): tautkan otomatis. Kolom kegiatan tidak diubah.
-    const barisSaya = ada.anggota.find((a) => a.nama_normal === identitas.namaNormal);
-    if (barisSaya && barisSaya.dosen_id !== null) return galat(409, PESAN_KEGIATAN_DUPLIKAT);
+    const persis = ada.anggota.find((a) => a.nama_normal === identitas.namaNormal);
+    if (persis && persis.dosen_id !== null) return galat(409, PESAN_KEGIATAN_DUPLIKAT);
+    // Nama yang disingkat ("M. Iqbal ...") dipakai hanya bila tepat satu baris tanpa pemilik yang cocok.
+    const mirip = ada.anggota.filter((a) => a.dosen_id === null && namaMirip(a.nama, identitas.nama));
+    const barisSaya = persis ?? (mirip.length === 1 ? mirip[0] : undefined);
 
     if (barisSaya) {
       await db.kegiatanAnggota.update({
-        where: { kegiatan_id_nama_normal: { kegiatan_id: ada.id, nama_normal: identitas.namaNormal } },
+        where: { kegiatan_id_nama_normal: { kegiatan_id: ada.id, nama_normal: barisSaya.nama_normal } },
         data: { dosen_id: pengguna.dosenId },
       });
     } else {
@@ -179,8 +183,14 @@ export async function ubahKegiatan(args: {
   if (tim) {
     const identitas = await ambilIdentitas(pengguna.dosenId);
     if (!identitas) return galat(400, PESAN_SINKRON_DULU);
-    if (!tim.some((t) => t.nama_normal === identitas.namaNormal)) return galat(400, PESAN_NAMA_HARUS_ADA);
-    namaNormalSaya = identitas.namaNormal;
+    // Nama di baris yang sudah tertaut ke pengguna juga dikenali, karena bisa berupa singkatan.
+    const milikSaya = [
+      identitas.namaNormal,
+      ...ada.anggota.filter((a) => a.dosen_id === pengguna.dosenId).map((a) => a.nama_normal),
+    ];
+    const diTim = milikSaya.find((n) => tim.some((t) => t.nama_normal === n));
+    if (!diTim) return galat(400, PESAN_NAMA_HARUS_ADA);
+    namaNormalSaya = diTim;
   }
 
   const kunciBaru = hitungKunciKegiatanSetelahUbah(ada, patch);

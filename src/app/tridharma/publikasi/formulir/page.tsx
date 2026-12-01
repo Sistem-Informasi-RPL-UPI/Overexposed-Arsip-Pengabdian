@@ -50,7 +50,11 @@ async function FormGuard({
         tahun: detail.tahun,
         jurnal: detail.jurnal ?? "",
         jenis: detail.jenis ?? "",
-        akreditasi: detail.kuartil ?? detail.akreditasi ?? "",
+        kuartil: detail.kuartil ?? "",
+        akreditasi: detail.akreditasi ?? "",
+        penerbit: detail.penerbit ?? "",
+        link: detail.link ?? "",
+        sitasi: detail.sitasi,
         doi: detail.doi ?? "",
         penulis: detail.penulis ?? "",
       }}

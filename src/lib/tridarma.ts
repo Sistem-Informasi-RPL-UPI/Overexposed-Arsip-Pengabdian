@@ -434,6 +434,7 @@ export async function handleTridarmaPost<
     findByKunci: (
       kunci: string,
       dosenId: number,
+      data: TCreateData,
     ) => Promise<{
       id: number;
       judul: string;
@@ -462,7 +463,7 @@ export async function handleTridarmaPost<
   }
 
   try {
-    const existing = await config.findByKunci(parsed.kunci, auth.dosenId);
+    const existing = await config.findByKunci(parsed.kunci, auth.dosenId, parsed.data);
 
     if (existing) {
       if (existing.sudahTertaut) {

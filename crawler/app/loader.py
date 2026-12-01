@@ -307,6 +307,27 @@ def simpan_kegiatan(cur, dosen_id, jenis, rows):
 # ==========================================
 # SIMPAN: IPR dan BUKU
 # ==========================================
+def kunci_serupa(cur, tabel, kolom_nomor, k, judul, tahun, nomor):
+    """
+    Pencocokan cadangan (PRD 5.3): bila kunci belum ada, judul dan tahun sama dengan tepat satu baris, dan
+    nomor kosong di salah satu sisi, baris itu yang dipakai. Padanannya di Next.js: src/lib/serupa.ts.
+    """
+    if tahun is None:
+        return k
+    cur.execute(f"SELECT id FROM {tabel} WHERE kunci = %s", (k,))
+    if cur.fetchone():
+        return k
+    cur.execute(f"SELECT id, kunci, judul, {kolom_nomor} AS nomor FROM {tabel} WHERE tahun = %s", (tahun,))
+    cocok = [b for b in cur.fetchall() if norm(b["judul"]) == norm(judul) and (not nomor or not nz(b["nomor"]))]
+    if len(cocok) != 1:
+        return k
+    if not nomor:
+        return cocok[0]["kunci"]
+    # Baris lama belum bernomor: kuncinya dipindah ke kunci nomor supaya tetap sesuai aturan.
+    cur.execute(f"UPDATE {tabel} SET kunci = %s WHERE id = %s", (k, cocok[0]["id"]))
+    return k
+
+
 def simpan_iprs(cur, dosen_id, rows):
     n = 0
     for r in rows:
@@ -315,6 +336,7 @@ def simpan_iprs(cur, dosen_id, rows):
             continue
         nomor = nz(r.get("nomor_permohonan"), 100)
         k = kunci_iprs(nomor, judul, r.get("tahun"))
+        k = kunci_serupa(cur, "iprs", "nomor_permohonan", k, judul, r.get("tahun"), nomor)
 
         # status selalu mengikuti SINTA, termasuk saat baris manual digabung (PRD 5.3).
         cur.execute(
@@ -350,6 +372,7 @@ def simpan_buku(cur, dosen_id, rows):
             continue
         isbn = nz(r.get("isbn"), 50)
         k = kunci_buku(isbn, judul, r.get("tahun"))
+        k = kunci_serupa(cur, "buku", "isbn", k, judul, r.get("tahun"), isbn)
 
         cur.execute(
             f"""INSERT INTO buku

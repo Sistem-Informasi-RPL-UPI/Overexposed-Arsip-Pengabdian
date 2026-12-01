@@ -48,6 +48,7 @@ async function EditGuard({
         jenis: detail.jenis ?? "",
         inventor: detail.inventor ?? "",
         pemegang: detail.pemegang ?? "",
+        nomor_permohonan: detail.nomor_permohonan ?? "",
       }}
       programStudi={profil?.departemen ?? undefined}
       kembaliHref="/tridharma/hki"

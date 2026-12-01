@@ -36,6 +36,7 @@ type Nilai = {
   isbn: string;
   jenis: string;
   penulis: string;
+  tempat_terbit: string;
 };
 
 export interface DataAwalBuku {
@@ -46,6 +47,7 @@ export interface DataAwalBuku {
   isbn: string;
   jenis: string;
   penulis: string;
+  tempat_terbit: string;
 }
 
 export interface FormulirBukuProps {
@@ -119,8 +121,9 @@ export function FormulirBuku({
             isbn: dataAwal.isbn,
             jenis: dataAwal.jenis,
             penulis: dataAwal.penulis,
+            tempat_terbit: dataAwal.tempat_terbit,
           }
-        : { judul: "", tahun: "", penerbit: "", isbn: "", jenis: "", penulis: namaSaya ? `${namaSaya}; ` : "" },
+        : { judul: "", tahun: "", penerbit: "", isbn: "", jenis: "", penulis: namaSaya ? `${namaSaya}; ` : "", tempat_terbit: "" },
     [dataAwal, namaSaya],
   );
 
@@ -149,7 +152,7 @@ export function FormulirBuku({
             nilai?: Partial<Record<keyof Nilai, unknown>>;
           };
           const pulih: Partial<Nilai> = {};
-          for (const k of ["judul", "tahun", "penerbit", "isbn", "jenis", "penulis"] as const) {
+          for (const k of ["judul", "tahun", "penerbit", "isbn", "jenis", "penulis", "tempat_terbit"] as const) {
             if (typeof draf.nilai?.[k] === "string")
               pulih[k] = draf.nilai[k] as string;
           }
@@ -228,6 +231,10 @@ export function FormulirBuku({
         kategori: nilai.jenis.trim() || null,
         penerbit: nilai.penerbit.trim() || null,
         isbn: nilai.isbn.trim() || null,
+        // Saat edit hanya dikirim bila diubah.
+        ...(!dataAwal || nilai.tempat_terbit !== awal.tempat_terbit
+          ? { tempat_terbit: nilai.tempat_terbit.trim() || null }
+          : {}),
         ...namaDikirim,
       };
 
@@ -472,6 +479,20 @@ export function FormulirBuku({
                   />
                 </div>
               </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="tempat_terbit" className="text-sm font-semibold leading-5 text-[#131b2e]">
+                Tempat Terbit
+              </Label>
+              <Input
+                id="tempat_terbit"
+                name="tempat_terbit"
+                maxLength={200}
+                value={nilai.tempat_terbit}
+                onChange={(e) => ubah("tempat_terbit", e.target.value)}
+                placeholder="Contoh: Bandung"
+                className={inputClass}
+              />
             </div>
           </fieldset>
         </section>

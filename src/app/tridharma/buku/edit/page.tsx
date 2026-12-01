@@ -44,6 +44,7 @@ async function EditGuard({
         isbn: detail.isbn ?? "",
         jenis: detail.kategori ? labelJenis(detail.kategori) : "",
         penulis: detail.penulis ?? "",
+        tempat_terbit: detail.tempat_terbit ?? "",
       }}
       kembaliHref="/tridharma/buku"
     />

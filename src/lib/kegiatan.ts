@@ -365,7 +365,8 @@ export function rencanakanAnggota(args: {
 
   for (const a of existing) {
     if (baru.has(a.nama_normal)) continue;
-    if (a.dosen_id === null) rencana.hapus.push(a.nama_normal);
+    // Baris lama milik pengguna sendiri ikut dihapus bila namanya diganti, supaya dia tidak tercatat dua kali.
+    if (a.dosen_id === null || a.dosen_id === pengguna.dosenId) rencana.hapus.push(a.nama_normal);
     else if (a.peran === "ketua") rencana.turunkan.push(a.nama_normal);
   }
   return rencana;

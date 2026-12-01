@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     },
     buku: {
       findUnique: vi.fn(),
+      findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -75,6 +76,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mocks.getSession.mockResolvedValue({ ...sesi("Dosen"), dosen_id: 7 });
   mocks.db.dosen.findUnique.mockResolvedValue({ id: 7 });
+  mocks.db.buku.findMany.mockResolvedValue([]);
   mocks.db.$transaction.mockImplementation(
     async (fn: (tx: typeof mocks.db) => Promise<unknown>) => fn(mocks.db),
   );
@@ -226,6 +228,19 @@ describe("POST /api/tridarma/buku", () => {
     expect(res.status).toBe(409);
     expect(await baca(res)).toEqual({ message: "Buku ini sudah ada di data." });
     expect(mocks.db.bukuDosen.create).not.toHaveBeenCalled();
+  });
+
+  it("kunci tidak ketemu, judul dan tahun sama dengan data bernomor beda kosong: ditautkan", async () => {
+    mocks.db.buku.findUnique.mockResolvedValue(null);
+    mocks.db.buku.findMany.mockResolvedValue([
+      { id: 88, judul: BODY_VALID.judul.toUpperCase(), penulis: "Nama Lain", isbn: null, buku_dosen: [] },
+    ]);
+    const res = await POST(jsonRequest(URL_BUKU, "POST", BODY_VALID));
+
+    expect(res.status).toBe(200);
+    expect((await baca(res)).data).toMatchObject({ ditautkan: true, id: 88 });
+    expect(mocks.db.buku.findMany.mock.calls[0][0].where).toEqual({ tahun: BODY_VALID.tahun });
+    expect(mocks.db.buku.create).not.toHaveBeenCalled();
   });
 
   it("409 saat race condition P2002 pada create", async () => {

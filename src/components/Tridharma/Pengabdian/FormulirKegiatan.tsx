@@ -36,6 +36,7 @@ type Nilai = {
   sumberDana: string;
   dana: string;
   penulis: string;
+  skema: string;
 };
 
 const KUNCI_NILAI: (keyof Nilai)[] = [
@@ -44,6 +45,7 @@ const KUNCI_NILAI: (keyof Nilai)[] = [
   "sumberDana",
   "dana",
   "penulis",
+  "skema",
 ];
 
 export interface DataAwalPengabdian {
@@ -53,6 +55,7 @@ export interface DataAwalPengabdian {
   sumberDana: string | null;
   dana: number;
   penulis: string;
+  skema: string | null;
 }
 
 export interface FormulirKegiatanProps {
@@ -138,6 +141,7 @@ export function FormulirKegiatan({
             sumberDana: dataAwal.sumberDana ?? "",
             dana: digitDana(String(Math.max(0, Math.trunc(dataAwal.dana)))),
             penulis: dataAwal.penulis,
+            skema: dataAwal.skema ?? "",
           }
         : {
             judul: "",
@@ -145,6 +149,7 @@ export function FormulirKegiatan({
             sumberDana: "",
             dana: "",
             penulis: namaPenulisUtama ? `${namaPenulisUtama}; ` : "",
+            skema: "",
           },
     [dataAwal, namaPenulisUtama],
   );
@@ -257,7 +262,8 @@ export function FormulirKegiatan({
         jenis: "pengabdian" as const,
         judul: nilai.judul.trim(),
         tahun: Number(nilai.tahun),
-        skema: null,
+        // Saat edit hanya dikirim bila diubah, supaya skema yang sudah ada tidak terhapus.
+        ...(!dataAwal || nilai.skema !== awal.skema ? { skema: nilai.skema.trim() || null } : {}),
         sumber_dana: nilai.sumberDana.trim() || null,
         dana_nominal: Number(nilai.dana) || 0,
         tim: penulis.map((p) => p.nama).join("; "),
@@ -432,7 +438,20 @@ export function FormulirKegiatan({
                 />
               </div>
 
-              <div className="hidden sm:block" aria-hidden />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="skema" className="text-sm font-semibold leading-5 text-[#131b2e]">
+                  Skema Pengabdian
+                </Label>
+                <Input
+                  id="skema"
+                  name="skema"
+                  maxLength={255}
+                  value={nilai.skema}
+                  onChange={(e) => ubah("skema", e.target.value)}
+                  placeholder="Contoh: Pengabdian kepada Masyarakat Internal"
+                  className={inputClass}
+                />
+              </div>
 
               <div className="flex flex-col gap-1.5">
                 <RequiredLabel htmlFor="sumberDana">

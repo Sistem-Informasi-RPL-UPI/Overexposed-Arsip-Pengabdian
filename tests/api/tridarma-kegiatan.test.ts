@@ -279,11 +279,11 @@ describe("POST /api/tridarma/kegiatan", () => {
   });
 
   describe("duplikat", () => {
-    const ada = (sumber: string, anggotaAda: { nama_normal: string; dosen_id: number | null }[]) => ({
+    const ada = (sumber: string, anggotaAda: { nama_normal: string; dosen_id: number | null; nama?: string }[]) => ({
       id: 55,
       judul: JUDUL,
       sumber,
-      anggota: anggotaAda,
+      anggota: anggotaAda.map((a) => ({ nama: a.nama_normal, ...a })),
     });
 
     it("manual milik dosen lain, pengguna belum tertaut: tautkan otomatis, 200, ditautkan = true", async () => {
@@ -353,6 +353,34 @@ describe("POST /api/tridarma/kegiatan", () => {
       expect(res.status).toBe(409);
       expect(await baca(res)).toEqual({ message: "Kegiatan ini sudah ada di data." });
       expect(mocks.db.kegiatanAnggota.create).not.toHaveBeenCalled();
+    });
+
+    it("nama disingkat pada baris tanpa pemilik: baris itu ditautkan, tidak menambah anggota", async () => {
+      state.byKunci = ada("sinta", [{ nama_normal: "d penguji", nama: "D. Penguji", dosen_id: null }]);
+      expect((await post(BODY_VALID)).status).toBe(200);
+      expect(mocks.db.kegiatanAnggota.update).toHaveBeenCalledWith({
+        where: { kegiatan_id_nama_normal: { kegiatan_id: 55, nama_normal: "d penguji" } },
+        data: { dosen_id: DOSEN_ID },
+      });
+      expect(mocks.db.kegiatanAnggota.create).not.toHaveBeenCalled();
+      expect(mocks.db.kegiatan.update).not.toHaveBeenCalled();
+    });
+
+    it("dua baris sama-sama mirip: tidak ditebak, ditambah baris baru", async () => {
+      state.byKunci = ada("manual", [
+        { nama_normal: "d penguji", nama: "D. Penguji", dosen_id: null },
+        { nama_normal: "dosen p", nama: "Dosen P.", dosen_id: null },
+      ]);
+      expect((await post(BODY_VALID)).status).toBe(200);
+      expect(mocks.db.kegiatanAnggota.update).not.toHaveBeenCalled();
+      expect(mocks.db.kegiatanAnggota.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("baris mirip milik dosen lain tidak diambil alih", async () => {
+      state.byKunci = ada("manual", [{ nama_normal: "d penguji", nama: "D. Penguji", dosen_id: 3 }]);
+      expect((await post(BODY_VALID)).status).toBe(200);
+      expect(mocks.db.kegiatanAnggota.update).not.toHaveBeenCalled();
+      expect(mocks.db.kegiatanAnggota.create).toHaveBeenCalledTimes(1);
     });
 
     it("duplikat dengan data manual yang sudah tertaut ke pengguna: 409", async () => {
@@ -545,6 +573,20 @@ describe("PATCH /api/tridarma/kegiatan/[id]", () => {
     it("semua perubahan berjalan dalam satu transaksi", async () => {
       await patch({ judul: "Judul Baru Kegiatan", tim: "Dosen Penguji; Rekan Dosen" });
       expect(mocks.db.$transaction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("tim memakai nama singkatan yang sudah tertaut ke pengguna: perubahan diterima", async () => {
+    state.byId = existing("sinta", [anggota("d penguji", "ketua", DOSEN_ID, "D. Penguji")]);
+    expect((await patch({ tim: "D. Penguji; Orang Lain" })).status).toBe(200);
+    expect(mocks.db.kegiatanAnggota.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("singkatan diganti nama lengkap: baris lama milik pengguna dihapus, tidak tercatat dua kali", async () => {
+    state.byId = existing("sinta", [anggota("d penguji", "ketua", DOSEN_ID, "D. Penguji")]);
+    expect((await patch({ tim: "Dosen Penguji" })).status).toBe(200);
+    expect(mocks.db.kegiatanAnggota.deleteMany).toHaveBeenCalledWith({
+      where: { kegiatan_id: 10, nama_normal: { in: ["d penguji"] } },
     });
   });
 

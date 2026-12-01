@@ -5,6 +5,7 @@ import {
   PESAN_BUKU_DITAUTKAN,
   PESAN_BUKU_DUPLIKAT,
 } from "@/lib/buku";
+import { pilihSerupa } from "@/lib/serupa";
 import { db } from "@/lib/db";
 import { handleTridarmaPost, SUMBER_MANUAL } from "@/lib/tridarma";
 import { jawabDaftar, parseDaftarFilters } from "@/lib/tridarma-baca";
@@ -29,19 +30,22 @@ export async function POST(request: NextRequest) {
     pesanGagalTambah: "Gagal menambah buku.",
     logLabel: "POST /api/tridarma/buku",
     parsePayload: parseCreateBukuPayload,
-    findByKunci: async (kunci, dosenId) => {
-      const existing = await db.buku.findUnique({
-        where: { kunci },
-        select: {
-          id: true,
-          judul: true,
-          penulis: true,
-          buku_dosen: {
-            where: { dosen_id: dosenId },
-            select: { dosen_id: true },
-          },
+    findByKunci: async (kunci, dosenId, data) => {
+      const select = {
+        id: true,
+        judul: true,
+        penulis: true,
+        buku_dosen: {
+          where: { dosen_id: dosenId },
+          select: { dosen_id: true },
         },
-      });
+        isbn: true,
+      } as const;
+      let existing = await db.buku.findUnique({ where: { kunci }, select });
+      if (!existing) {
+        const calon = await db.buku.findMany({ where: { tahun: data.tahun }, select });
+        existing = pilihSerupa(calon, data.judul, data.isbn, (baris) => baris.isbn);
+      }
       if (!existing) return null;
       return {
         id: existing.id,

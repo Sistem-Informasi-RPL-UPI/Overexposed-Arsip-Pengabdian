@@ -9,19 +9,8 @@ import InputPenulis, { parsePenulis } from "@/components/Tridharma/InputPenulis"
 import { toastTambah } from "@/components/Tridharma/toast-tambah";
 
 const JENIS = ["Jurnal", "Conference Proceeding", "Prosiding", "Buku Chapter"];
-const AKREDITASI = [
-  "Q1",
-  "Q2",
-  "Q3",
-  "Q4",
-  "Sinta 1",
-  "Sinta 2",
-  "Sinta 3",
-  "Sinta 4",
-  "Sinta 5",
-  "Sinta 6",
-  "Belum terakreditasi",
-];
+const KUARTIL = ["Q1", "Q2", "Q3", "Q4"];
+const AKREDITASI = ["Sinta 1", "Sinta 2", "Sinta 3", "Sinta 4", "Sinta 5", "Sinta 6"];
 
 const inputClass =
   "h-11 w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] px-4 text-sm text-[var(--color-text-ink)] outline-none placeholder:text-[var(--color-text-secondary)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary-strong)]/40";
@@ -66,27 +55,17 @@ type Awal = {
   tahun: number | null;
   jurnal: string;
   jenis: string;
+  kuartil: string;
   akreditasi: string;
   doi: string;
+  penerbit: string;
+  link: string;
+  sitasi: number;
   penulis?: string;
 };
 
 const denganNilai = (opsi: string[], nilai?: string) =>
   nilai && !opsi.includes(nilai) ? [nilai, ...opsi] : opsi;
-
-function splitKuartilAkreditasi(raw: string): {
-  kuartil: string | null;
-  akreditasi: string | null;
-} {
-  const val = raw.trim();
-  if (!val || /^belum/i.test(val)) {
-    return { kuartil: null, akreditasi: null };
-  }
-  if (/^Q[1-4]$/i.test(val)) {
-    return { kuartil: val.toUpperCase(), akreditasi: null };
-  }
-  return { kuartil: null, akreditasi: val };
-}
 
 export default function FormulirPublikasi({
   ketua,
@@ -133,20 +112,36 @@ export default function FormulirPublikasi({
       return;
     }
 
-    const { kuartil, akreditasi } = splitKuartilAkreditasi(get("akreditasi"));
-    const payload = {
+    const isian = {
       judul: get("judul"),
       tahun,
       jurnal: get("jurnal") || null,
       jenis: get("jenis") || null,
-      kuartil,
-      akreditasi,
+      kuartil: get("kuartil") || null,
+      akreditasi: get("akreditasi") || null,
       doi: get("doi") || null,
+      penerbit: get("penerbit") || null,
+      link: get("link") || null,
+      sitasi: Number(get("sitasi") || 0),
+    };
+    // Saat edit hanya kolom yang diubah yang dikirim, supaya data lama tidak tertimpa atau ditolak API.
+    const berubah = awal
+      ? Object.fromEntries(
+          Object.entries(isian).filter(([kunci, nilai]) => nilai !== (awal[kunci as keyof typeof isian] || (kunci === "sitasi" ? 0 : null))),
+        )
+      : isian;
+    const payload = {
+      ...berubah,
       // Saat edit, penulis hanya dikirim bila diubah.
       ...(daftarPenulis.length > 0 && penulisTeks !== awal?.penulis
         ? { penulis: daftarPenulis.join("; ") }
         : {}),
     };
+
+    if (awal && Object.keys(payload).length === 0) {
+      setStatus({ ok: false, pesan: "Tidak ada perubahan untuk disimpan." });
+      return;
+    }
 
     setMengirim(true);
     setStatus(null);
@@ -273,17 +268,19 @@ export default function FormulirPublikasi({
               ))}
             </select>
           </Field>
-          <Field id="akreditasi" label="Kuartil / Akreditasi Jurnal">
-            <select
-              id="akreditasi"
-              name="akreditasi"
-              required
-              defaultValue={awal?.akreditasi ?? ""}
-              className={inputClass}
-            >
-              <option value="" disabled>
-                Pilih akreditasi
-              </option>
+          <Field id="kuartil" label="Kuartil (Scopus)" required={false}>
+            <select id="kuartil" name="kuartil" defaultValue={awal?.kuartil ?? ""} className={inputClass}>
+              <option value="">Tidak ada</option>
+              {denganNilai(KUARTIL, awal?.kuartil).map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id="akreditasi" label="Akreditasi SINTA" required={false}>
+            <select id="akreditasi" name="akreditasi" defaultValue={awal?.akreditasi ?? ""} className={inputClass}>
+              <option value="">Tidak ada</option>
               {denganNilai(AKREDITASI, awal?.akreditasi).map((a) => (
                 <option key={a} value={a}>
                   {a}
@@ -300,6 +297,15 @@ export default function FormulirPublikasi({
               placeholder="10.xxxx/xxxxx (opsional)"
               className={inputClass}
             />
+          </Field>
+          <Field id="penerbit" label="Penerbit" required={false}>
+            <input id="penerbit" name="penerbit" defaultValue={awal?.penerbit} maxLength={200} placeholder="Nama penerbit" className={inputClass} />
+          </Field>
+          <Field id="link" label="Link Publikasi" required={false}>
+            <input id="link" name="link" type="url" defaultValue={awal?.link} placeholder="https://..." className={inputClass} />
+          </Field>
+          <Field id="sitasi" label="Jumlah Sitasi" required={false}>
+            <input id="sitasi" name="sitasi" type="number" inputMode="numeric" min={0} step={1} defaultValue={awal?.sitasi ?? 0} className={inputClass} />
           </Field>
         </div>
       </section>

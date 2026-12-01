@@ -6,6 +6,7 @@ import {
   PESAN_IPRS_DITAUTKAN,
   PESAN_IPRS_DUPLIKAT,
 } from "@/lib/iprs";
+import { pilihSerupa } from "@/lib/serupa";
 import {
   handleTridarmaPost,
   STATUS_IPRS_MANUAL,
@@ -34,19 +35,22 @@ export async function POST(request: NextRequest) {
     pesanGagalTambah: "Gagal menambah IPRS.",
     logLabel: "POST /api/tridarma/iprs",
     parsePayload: parseCreateIprsPayload,
-    findByKunci: async (kunci, dosenId) => {
-      const existing = await db.iprs.findUnique({
-        where: { kunci },
-        select: {
-          id: true,
-          judul: true,
-          inventor: true,
-          iprs_dosen: {
-            where: { dosen_id: dosenId },
-            select: { dosen_id: true },
-          },
+    findByKunci: async (kunci, dosenId, data) => {
+      const select = {
+        id: true,
+        judul: true,
+        inventor: true,
+        iprs_dosen: {
+          where: { dosen_id: dosenId },
+          select: { dosen_id: true },
         },
-      });
+        nomor_permohonan: true,
+      } as const;
+      let existing = await db.iprs.findUnique({ where: { kunci }, select });
+      if (!existing) {
+        const calon = await db.iprs.findMany({ where: { tahun: data.tahun }, select });
+        existing = pilihSerupa(calon, data.judul, data.nomor_permohonan, (baris) => baris.nomor_permohonan);
+      }
       if (!existing) return null;
       return {
         id: existing.id,
