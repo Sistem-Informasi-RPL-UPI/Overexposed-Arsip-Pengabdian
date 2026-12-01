@@ -3,9 +3,8 @@ import Link from "next/link";
 import type { ApiDosenDetail } from "@/lib/tridarma-api-client";
 import { formatTanggalWib, tridharmaCardClass } from "@/components/Tridharma/TridharmaPageComponents";
 
-/** Skor pendamping, sesuai label yang disimpan crawler. Skor Overall ditampilkan paling besar. */
-const SKOR_UTAMA = "SINTA Score Overall";
-const SKOR_LAIN = ["SINTA Score 3Yr", "Affil Score", "Affil Score 3Yr"];
+// Label sesuai yang disimpan crawler. Disusun 2x2: baris SINTA di atas, baris afiliasi di bawah.
+const SKOR = ["SINTA Score Overall", "SINTA Score 3Yr", "Affil Score", "Affil Score 3Yr"];
 
 // Urutan baris mengikuti tabel di halaman profil SINTA, bukan urutan abjad dari API.
 const URUTAN_METRIK = ["Article", "Citation", "Cited Document", "H-Index", "i10-Index", "G-Index"];
@@ -64,64 +63,58 @@ export default function RingkasanSinta({
           )}
         </p>
       ) : (
-        <>
-          <dl className="grid grid-cols-1 gap-3 px-6 pb-6 sm:grid-cols-3 xl:grid-cols-5">
-            <div className="flex flex-col justify-between gap-3 rounded-xl bg-[var(--color-primary-strong)] p-5 text-[var(--color-text-inverse)] sm:col-span-3 xl:col-span-2">
-              <dt className="text-sm font-semibold leading-5">{SKOR_UTAMA}</dt>
-              <dd className="font-heading text-[48px] font-bold leading-[52px] tracking-[-1.2px] tabular-nums">
-                {angka(nilai.get(SKOR_UTAMA))}
-              </dd>
-            </div>
-            {SKOR_LAIN.map((label) => (
-              <div
-                key={label}
-                className="flex flex-col justify-between gap-3 rounded-xl bg-[var(--color-tint-primary)] p-5"
-              >
-                <dt className="text-xs font-semibold leading-4 text-[var(--color-text-secondary)]">{label}</dt>
-                <dd className="font-heading text-[28px] font-bold leading-9 tracking-[-0.7px] tabular-nums text-[var(--color-text-ink)]">
-                  {angka(nilai.get(label))}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="grid grid-cols-1 border-t border-[var(--color-tint-primary)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <dl className="grid auto-rows-fr grid-cols-2 gap-3 p-4">
+              {SKOR.map((label) => (
+                <div
+                  key={label}
+                  className="flex flex-col justify-between gap-2 rounded-lg bg-[var(--color-tint-primary)] p-4"
+                >
+                  <dt className="text-xs font-semibold leading-4 text-[var(--color-text-secondary)]">{label}</dt>
+                  <dd className="font-heading text-[28px] font-bold leading-9 tracking-[-0.7px] tabular-nums text-[var(--color-primary-strong)]">
+                    {angka(nilai.get(label))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-          {metrik.length > 0 && (
-            <div className="overflow-x-auto border-t border-[var(--color-tint-primary)]">
-              <table className="w-full min-w-[420px] text-sm">
-                <caption className="sr-only">Metrik publikasi menurut Scopus, Google Scholar, dan WOS</caption>
-                <thead>
-                  <tr className="bg-[var(--color-tint-neutral)] text-xs font-bold text-[var(--color-text-secondary)]">
-                    <th scope="col" className="px-6 py-3 text-left">
-                      Indikator
-                    </th>
-                    {SUMBER.map((s) => (
-                      <th key={s.kunci} scope="col" className="px-4 py-3 text-right last:pr-6">
-                        {s.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {metrik.map((m) => (
-                    <tr key={m.label} className="border-t border-[var(--color-tint-primary)]">
-                      <th scope="row" className="px-6 py-3 text-left font-semibold text-[var(--color-text-ink)]">
-                        {m.label}
+            {metrik.length > 0 && (
+              <div className="min-w-0 overflow-x-auto border-t border-[var(--color-tint-primary)] xl:border-l xl:border-t-0">
+                <table className="h-full w-full min-w-[420px] text-sm">
+                  <caption className="sr-only">Metrik publikasi menurut Scopus, Google Scholar, dan WOS</caption>
+                  <thead>
+                    <tr className="bg-[var(--color-tint-neutral)] text-xs font-bold text-[var(--color-text-secondary)]">
+                      <th scope="col" className="px-6 py-3 text-left">
+                        Indikator
                       </th>
                       {SUMBER.map((s) => (
-                        <td
-                          key={s.kunci}
-                          className="px-4 py-3 text-right tabular-nums text-[var(--color-text-ink)] last:pr-6"
-                        >
-                          {angka(m[s.kunci])}
-                        </td>
+                        <th key={s.kunci} scope="col" className="px-4 py-3 text-right last:pr-6">
+                          {s.label}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+                  </thead>
+                  <tbody>
+                    {metrik.map((m) => (
+                      <tr key={m.label} className="border-t border-[var(--color-tint-primary)]">
+                        <th scope="row" className="px-6 py-3 text-left font-semibold text-[var(--color-text-ink)]">
+                          {m.label}
+                        </th>
+                        {SUMBER.map((s) => (
+                          <td
+                            key={s.kunci}
+                            className="px-4 py-3 text-right tabular-nums text-[var(--color-text-ink)] last:pr-6"
+                          >
+                            {angka(m[s.kunci])}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
       )}
     </section>
   );

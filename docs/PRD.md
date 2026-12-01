@@ -663,7 +663,7 @@ Batas yang diterima: `IN_PROGRESS` yang tertinggal (misalnya fungsi Vercel mati 
 
 Di `/tridharma/dashboard`, bagian "Skor dan Metrik SINTA" muncul bila satu dosen ditampilkan (diri sendiri atau `?dosen=`), tidak pada ringkasan seluruh dosen. Terbuka untuk semua peran (5.9).
 
-- Empat skor `sinta_skor`: `SINTA Score Overall` paling besar, lalu `SINTA Score 3Yr`, `Affil Score`, `Affil Score 3Yr`.
+- Dua kolom pada layar lebar, menumpuk pada layar yang lebih sempit: empat skor `sinta_skor` dalam kisi 2x2 (`SINTA Score Overall`, `SINTA Score 3Yr`, `Affil Score`, `Affil Score 3Yr`) di kiri, tabel metrik di kanan.
 - Tabel `sinta_metrik` dengan kolom Scopus, Google Scholar, WOS. Urutan baris mengikuti halaman SINTA: Article, Citation, Cited Document, H-Index, i10-Index, G-Index.
 - Waktu `last_synced_at` ditampilkan bila ada. Dosen tanpa skor dan metrik mendapat keterangan bahwa data belum ditarik.
 
