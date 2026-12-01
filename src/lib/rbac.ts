@@ -168,6 +168,14 @@ export function evaluateRouteRbac(pathname: string, method: string, session: Loc
     return { allowed: false, reason: "forbidden", role };
   }
 
+  // Halaman Profil Saya (PRD 6.5): wajib login, terbuka untuk semua peran yang sudah login.
+  if (matchesPrefix(pathname, "/profil")) {
+    if (!isAuthenticated) {
+      return { allowed: false, reason: "unauthenticated", role };
+    }
+    return { allowed: true, role };
+  }
+
   // Profil Saya (PRD 6.5): semua peran yang sudah login boleh melihat. Mengisi sinta_id (PRD 5.1) hanya peran dosen.
   if (matchesPrefix(pathname, "/api/profil")) {
     if (!isAuthenticated) {
@@ -352,5 +360,24 @@ export function getArsipPermissions(session: LocalSessionPayload | null) {
     canManageKategori: staffKaprodi,
     canValidate: kaprodi,
     canAcc: kaprodi,
+  };
+}
+
+/**
+ * Helper izin halaman Profil Saya (/profil).
+ * Semua pengguna yang login boleh melihat informasi akunnya; hanya Dosen dan Kaprodi
+ * yang menampilkan form tambah/ubah SINTA ID pada halaman profil.
+ */
+export function getProfilPermissions(session: LocalSessionPayload | null) {
+  const isAuthenticated = session !== null;
+  const role: AppRole = isAuthenticated ? normalizeRole(session.role) : "Umum";
+  const canEditSintaId =
+    isAuthenticated && (role === "Dosen" || role === "Kaprodi");
+
+  return {
+    role,
+    isAuthenticated,
+    canViewProfil: isAuthenticated,
+    canEditSintaId,
   };
 }

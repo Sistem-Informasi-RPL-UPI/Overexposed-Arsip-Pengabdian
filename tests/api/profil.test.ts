@@ -41,7 +41,7 @@ vi.mock("@/lib/sso", () => ({
 
 import { Prisma } from "@/generated/prisma/client";
 import { GET, PUT } from "@/app/api/profil/route";
-import { evaluateRouteRbac } from "@/lib/rbac";
+import { evaluateRouteRbac, getProfilPermissions } from "@/lib/rbac";
 
 const profil = (role: string, sintaId: string | null) => ({
   data: {
@@ -120,6 +120,42 @@ describe("hak akses /api/profil di proxy", () => {
     const hasil = evaluateRouteRbac("/api/profil", "GET", null);
     expect(hasil.allowed).toBe(false);
     expect(hasil.allowed ? null : hasil.reason).toBe("unauthenticated");
+  });
+});
+
+describe("hak akses halaman /profil", () => {
+  it.each(["Dosen", "Kaprodi", "Staff_Kaprodi", "Admin", "Mahasiswa"])(
+    "halaman /profil diizinkan untuk %s",
+    (role) => {
+      expect(evaluateRouteRbac("/profil", "GET", sesi(role)).allowed).toBe(true);
+    },
+  );
+
+  it("halaman /profil tanpa login ditolak sebagai unauthenticated", () => {
+    const hasil = evaluateRouteRbac("/profil", "GET", null);
+    expect(hasil.allowed).toBe(false);
+    expect(hasil.allowed ? null : hasil.reason).toBe("unauthenticated");
+  });
+
+  it.each([
+    ["Dosen", true, true],
+    ["Kaprodi", true, true],
+    ["Staff_Kaprodi", true, false],
+    ["Admin", true, false],
+    ["Mahasiswa", true, false],
+  ])(
+    "getProfilPermissions(%s): canViewProfil=%s, canEditSintaId=%s",
+    (role, canView, canEdit) => {
+      const perms = getProfilPermissions(sesi(role));
+      expect(perms.canViewProfil).toBe(canView);
+      expect(perms.canEditSintaId).toBe(canEdit);
+    },
+  );
+
+  it("getProfilPermissions(null): tidak bisa lihat maupun edit", () => {
+    const perms = getProfilPermissions(null);
+    expect(perms.canViewProfil).toBe(false);
+    expect(perms.canEditSintaId).toBe(false);
   });
 });
 

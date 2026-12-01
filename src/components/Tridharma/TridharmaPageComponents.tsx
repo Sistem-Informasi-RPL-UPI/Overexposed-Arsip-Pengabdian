@@ -177,11 +177,19 @@ export function TridharmaUnlinkedSection({
       <section
         className={cn(
           tridharmaCardClass,
-          "p-6 text-sm text-[var(--color-text-secondary)]",
+          "flex flex-wrap items-center justify-between gap-3 p-6 text-sm text-[var(--color-text-secondary)]",
         )}
       >
-        Akun ini belum terhubung ke data dosen, jadi {entityLabel} pribadi belum
-        bisa ditampilkan.
+        <p>
+          Akun ini belum terhubung ke data dosen, jadi {entityLabel} pribadi belum
+          bisa ditampilkan.
+        </p>
+        <Link
+          href="/profil"
+          className="inline-flex min-h-10 shrink-0 items-center rounded-lg bg-[var(--color-tint-secondary)] px-4 text-xs font-semibold text-[var(--color-primary-strong)] transition-colors hover:bg-[var(--color-tint-sky)]"
+        >
+          Isi SINTA ID di Profil
+        </Link>
       </section>
 
       <DaftarDosen
