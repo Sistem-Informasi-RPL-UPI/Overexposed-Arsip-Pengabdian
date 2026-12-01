@@ -308,7 +308,7 @@ async function TridharmaContent() {
             allowed={pengajaranPerms.canManageMatkul}
           />
           <PermissionItem
-            label="Pengajaran: CRUD Kelas & Berkas milik sendiri (khusus Dosen)"
+            label="Pengajaran: CRUD Kelas & Berkas milik sendiri (Dosen & Kaprodi)"
             allowed={pengajaranPerms.canManageOwnKelasBerkas}
           />
         </ul>

@@ -107,7 +107,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Tambah kelas milik sendiri (PRD 5.4): hanya Dosen (wajib sudah mengisi sinta_id). Kaprodi & Staff Kaprodi ditolak 403.
+// Tambah kelas milik sendiri (PRD 5.4): Dosen dan Kaprodi (wajib sudah mengisi sinta_id). Staff Kaprodi ditolak 403.
 export async function POST(request: NextRequest) {
   const auth = await requireDosenPengajaranWriter("data kelas");
   if (!auth.ok) return auth.response;

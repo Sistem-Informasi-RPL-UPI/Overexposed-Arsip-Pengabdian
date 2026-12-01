@@ -24,7 +24,7 @@ async function Konten({ searchParams }: { searchParams: Promise<SearchParams> })
   const session = await getSession();
   if (!session) redirect("/sso/login");
 
-  // Hanya Dosen pemilik yang boleh menambah/mengubah berkas (PRD 5.4).
+  // Dosen dan Kaprodi pemilik kelas boleh menambah/mengubah berkas.
   if (!getPengajaranPermissions(session).canManageOwnKelasBerkas) redirect("/akses-ditolak");
   if (session.dosen_id == null) redirect("/akses-ditolak");
 

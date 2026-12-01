@@ -11,7 +11,10 @@ import { apiGetKelasDetail, type ApiBerkas } from "@/lib/pengajaran-api-client";
 import DataTable, { type DataTableColumn } from "@/components/Arsip/DataTable";
 import HapusTridharmaButton from "@/components/Tridharma/HapusTridharmaButton";
 import JenisBerkasBadge from "@/components/Tridharma/Pengajaran/JenisBerkasBadge";
-import { tridharmaCardClass } from "@/components/Tridharma/TridharmaPageComponents";
+import {
+  tridharmaCardClass,
+  TridharmaRowActions,
+} from "@/components/Tridharma/TridharmaPageComponents";
 import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = {
@@ -99,25 +102,19 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
             align: "right",
             headerClassName: "w-[110px]",
             render: (r) => (
-              <div className="flex items-center justify-end gap-1">
-                <Link
-                  href={`${FORM_BERKAS}?id=${r.id}`}
-                  aria-label={`Edit berkas: ${r.judul ?? r.jenis}`}
-                  title="Edit"
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "icon" }),
-                    "size-8 text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-secondary)]",
-                  )}
-                >
-                  <Pencil className="size-4" />
-                </Link>
-                <HapusTridharmaButton
-                  id={r.id}
-                  judul={r.judul?.trim() || r.jenis}
-                  entityLabel="berkas"
-                  endpoint="/api/tridarma/pengajaran/berkas_pengajaran"
-                />
-              </div>
+              <TridharmaRowActions
+                canUpdate
+                editHref={`${FORM_BERKAS}?id=${r.id}`}
+                editLabel={`Edit berkas: ${r.judul ?? r.jenis}`}
+                deleteSlot={
+                  <HapusTridharmaButton
+                    id={r.id}
+                    judul={r.judul?.trim() || r.jenis}
+                    entityLabel="berkas"
+                    endpoint="/api/tridarma/pengajaran/berkas_pengajaran"
+                  />
+                }
+              />
             ),
           },
         ] as DataTableColumn<ApiBerkas>[])

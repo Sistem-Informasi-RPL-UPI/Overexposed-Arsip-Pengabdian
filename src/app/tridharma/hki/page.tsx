@@ -33,10 +33,10 @@ import {
   firstParam,
   hasActiveTridharmaFilter,
   toPositiveInt,
-  tridharmaCardClass,
   TridharmaFilterBar,
   TridharmaPageHeader,
   TridharmaRowActions,
+  TridharmaSummaryCard,
   TridharmaUnlinkedSection,
   type TridharmaSearchParams,
 } from "@/components/Tridharma/TridharmaPageComponents";
@@ -82,44 +82,6 @@ function TipeBadge({ jenis }: { jenis: string | null }) {
     <span className="inline-block whitespace-nowrap rounded-md bg-[#8dccf1]/60 px-2.5 py-0.5 text-[11px] font-semibold leading-4 text-[#00288e]">
       {jenis}
     </span>
-  );
-}
-
-function SummaryCard({
-  label,
-  value,
-  icon,
-  iconClass,
-}: {
-  label: string;
-  value: number;
-  icon: React.ReactNode;
-  iconClass: string;
-}) {
-  return (
-    <div
-      className={cn(
-        tridharmaCardClass,
-        "flex items-center justify-between gap-4 p-5",
-      )}
-    >
-      <div>
-        <p className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.44px] text-[var(--color-text-secondary)]">
-          {label}
-        </p>
-        <p className="mt-1 font-heading text-[32px] font-bold leading-10 text-[var(--color-text-ink)]">
-          {value}
-        </p>
-      </div>
-      <span
-        className={cn(
-          "flex size-12 items-center justify-center rounded-lg",
-          iconClass,
-        )}
-      >
-        {icon}
-      </span>
-    </div>
   );
 }
 
@@ -310,13 +272,12 @@ async function HkiContent({
 
       {listRes && (
         <section className="grid gap-4 sm:grid-cols-2">
-          <SummaryCard
+          <TridharmaSummaryCard
             label="Total Kegiatan"
             value={totalScope}
             icon={<FolderOpen className="size-6" aria-hidden />}
-            iconClass="bg-[var(--color-tint-secondary)] text-[var(--color-primary-strong)]"
           />
-          <SummaryCard
+          <TridharmaSummaryCard
             label="Telah Disetujui"
             value={totalDisetujui}
             icon={<BadgeCheck className="size-6" aria-hidden />}

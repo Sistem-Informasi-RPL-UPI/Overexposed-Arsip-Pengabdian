@@ -19,6 +19,8 @@ export interface HapusTridharmaButtonProps {
   entityLabel: string;
   /** Nama entitas dengan huruf awal kapital untuk pesan sukses (opsional, otomatis dikapitalisasi dari entityLabel) */
   entityTitle?: string;
+  /** Peringatan tambahan di dialog konfirmasi (mis. data turunan ikut terhapus). */
+  peringatan?: string;
   /** Tujuan setelah terhapus. Dipakai di halaman detail, yang datanya sudah tidak ada. */
   redirectTo?: string;
 }
@@ -29,8 +31,10 @@ export default function HapusTridharmaButton({
   endpoint,
   entityLabel,
   entityTitle: entityTitleProp,
+  peringatan,
   redirectTo,
 }: HapusTridharmaButtonProps) {
+  const titleId = React.useId();
   const entityTitle =
     entityTitleProp ??
     entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1);
@@ -110,7 +114,7 @@ export default function HapusTridharmaButton({
 
       <dialog
         ref={dialogRef}
-        aria-labelledby={`hapus-judul-${entityLabel}-${id}`}
+        aria-labelledby={titleId}
         onCancel={(e) => {
           e.preventDefault();
           if (tahap === "tanya") setTahap("tutup");
@@ -132,7 +136,7 @@ export default function HapusTridharmaButton({
               aria-hidden
             />
             <p
-              id={`hapus-judul-${entityLabel}-${id}`}
+              id={titleId}
               role="status"
               className="text-base font-semibold leading-6"
             >
@@ -148,7 +152,7 @@ export default function HapusTridharmaButton({
             />
             <div className="w-full">
               <p
-                id={`hapus-judul-${entityLabel}-${id}`}
+                id={titleId}
                 className="text-base font-semibold leading-6"
               >
                 Apakah Anda yakin untuk menghapus {entityLabel} ini?
@@ -156,6 +160,11 @@ export default function HapusTridharmaButton({
               <p className="mt-1.5 line-clamp-2 text-xs leading-4 text-[var(--color-text-secondary)]">
                 {judul}
               </p>
+              {peringatan && (
+                <p className="mt-3 rounded-lg bg-[var(--color-warning-bg)] px-3 py-2 text-xs leading-4 font-medium text-[var(--color-warning-text)]">
+                  {peringatan}
+                </p>
+              )}
               {galat && (
                 <p
                   role="alert"

@@ -149,10 +149,10 @@ describe("RBAC rute modul 7 (lapisan proxy)", () => {
       "/api/tridarma/pengajaran/kelas/1",
       "/api/tridarma/pengajaran/berkas_pengajaran",
       "/api/tridarma/pengajaran/berkas_pengajaran/1",
-    ])("tulis %s: hanya Dosen; Kaprodi dan Staff_Kaprodi dilarang", (path) => {
+    ])("tulis %s: Dosen dan Kaprodi diizinkan; Staff_Kaprodi dan Admin dilarang", (path) => {
       for (const method of ["POST", "PATCH", "DELETE"]) {
         expect(keputusan(path, method, "Dosen")).toBe("izin");
-        expect(keputusan(path, method, "Kaprodi")).toBe("dilarang");
+        expect(keputusan(path, method, "Kaprodi")).toBe("izin");
         expect(keputusan(path, method, "Staff_Kaprodi")).toBe("dilarang");
         expect(keputusan(path, method, "Admin")).toBe("dilarang");
       }
@@ -161,8 +161,25 @@ describe("RBAC rute modul 7 (lapisan proxy)", () => {
 });
 
 describe("getPengajaranPermissions", () => {
-  it("Kaprodi dan Staff_Kaprodi boleh kelola matkul tetapi tidak boleh kelola kelas/berkas", () => {
-    for (const peran of ["Kaprodi", "Staff_Kaprodi", "Admin"]) {
+  it("Kaprodi boleh kelola matkul dan juga boleh kelola kelas/berkas milik sendiri", () => {
+    expect(getPengajaranPermissions(sesiDosen("Kaprodi", 7), 7)).toMatchObject({
+      canViewPengajaran: true,
+      canManageMatkul: true,
+      canManageOwnKelasBerkas: true,
+      isOwner: true,
+      canUpdateKelasBerkas: true,
+      canDeleteKelasBerkas: true,
+    });
+    expect(getPengajaranPermissions(sesiDosen("Kaprodi", 7), 99)).toMatchObject({
+      canManageOwnKelasBerkas: true,
+      isOwner: false,
+      canUpdateKelasBerkas: false,
+      canDeleteKelasBerkas: false,
+    });
+  });
+
+  it("Staff_Kaprodi dan Admin boleh kelola matkul tetapi tidak boleh kelola kelas/berkas", () => {
+    for (const peran of ["Staff_Kaprodi", "Admin"]) {
       expect(getPengajaranPermissions(sesiDosen(peran, 7), 7)).toMatchObject({
         canViewPengajaran: true,
         canManageMatkul: true,

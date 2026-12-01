@@ -26,7 +26,19 @@ async function Konten({ searchParams }: { searchParams: Promise<SearchParams> })
   if (rawId) {
     const idNum = Number.parseInt(rawId, 10);
     if (!Number.isFinite(idNum) || idNum <= 0) notFound();
-    const daftar = (await apiGetMatkulList()) ?? [];
+    const daftar = await apiGetMatkulList();
+    if (daftar === null) {
+      return (
+        <div className="mx-auto w-full max-w-[1280px] p-8">
+          <section
+            role="alert"
+            className="rounded-xl bg-[var(--color-danger-bg)] p-6 text-sm text-[var(--color-danger-solid)]"
+          >
+            Gagal memuat data mata kuliah. Muat ulang halaman untuk mencoba lagi.
+          </section>
+        </div>
+      );
+    }
     const m = daftar.find((x) => x.id === idNum);
     if (!m) notFound();
     return <FormulirMatkul awal={{ id: m.id, kode: m.kode, nama: m.nama, sks: m.sks }} />;

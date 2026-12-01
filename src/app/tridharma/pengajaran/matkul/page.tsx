@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookMarked, Pencil, Plus, RotateCcw, Search } from "lucide-react";
+import {
+  AlertCircle,
+  BookMarked,
+  Plus,
+  RotateCcw,
+  Search,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { getSession } from "@/lib/session";
@@ -15,8 +21,10 @@ import {
   buildTridharmaHref,
   firstParam,
   toPositiveInt,
+  tridharmaCardClass,
   TridharmaFilterBar,
   TridharmaPageHeader,
+  TridharmaRowActions,
   type TridharmaSearchParams,
 } from "@/components/Tridharma/TridharmaPageComponents";
 import { buttonVariants } from "@/components/ui/button";
@@ -44,8 +52,49 @@ async function MatkulContent({
   const kelola = perms.canManageMatkul;
 
   const q = firstParam(sp.q)?.trim().slice(0, 100) ?? "";
-  const semua = (await apiGetMatkulList(q || undefined)) ?? [];
+  const matkulRes = await apiGetMatkulList(q || undefined);
 
+  if (matkulRes === null) {
+    return (
+      <>
+        <TridharmaPageHeader
+          title="Mata Kuliah"
+          subtitle={
+            kelola
+              ? "Kelola daftar mata kuliah Program Studi RPL"
+              : "Daftar mata kuliah Program Studi RPL"
+          }
+          basePath={BASE_PATH}
+          createAction={
+            kelola
+              ? { href: FORM_PATH, label: "Tambah Mata Kuliah" }
+              : undefined
+          }
+        />
+
+        <PengajaranTabs aktif="matkul" />
+
+        <section
+          role="alert"
+          className={cn(
+            tridharmaCardClass,
+            "flex items-start gap-3 border border-[var(--color-danger-solid)]/25 bg-[var(--color-danger-bg)] p-6 text-sm text-[var(--color-danger-solid)]",
+          )}
+        >
+          <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div>
+            <p className="font-semibold">Gagal memuat daftar mata kuliah</p>
+            <p className="mt-1 text-xs leading-5 opacity-90">
+              Terjadi kesalahan saat mengambil daftar mata kuliah dari server.
+              Data tidak hilang; muat ulang halaman untuk mencoba lagi.
+            </p>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  const semua = matkulRes;
   const total = semua.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(toPositiveInt(firstParam(sp.page)) ?? 1, totalPages);
@@ -65,13 +114,15 @@ async function MatkulContent({
       key: "kode",
       header: "Kode",
       headerClassName: "w-[140px]",
-      cellClassName: "text-xs font-semibold tracking-[0.24px] text-[var(--color-text-ink)]",
+      cellClassName:
+        "text-xs font-semibold tracking-[0.24px] text-[var(--color-text-ink)]",
       render: (r) => r.kode,
     },
     {
       key: "nama",
       header: "Nama Mata Kuliah",
-      cellClassName: "whitespace-normal py-5 pr-6 text-sm font-semibold leading-5 text-[var(--color-text-ink)]",
+      cellClassName:
+        "whitespace-normal py-5 pr-6 text-sm font-semibold leading-5 text-[var(--color-text-ink)]",
       render: (r) => r.nama,
     },
     {
@@ -96,25 +147,19 @@ async function MatkulContent({
             align: "right",
             headerClassName: "w-[110px]",
             render: (r) => (
-              <div className="flex items-center justify-end gap-1">
-                <Link
-                  href={`${FORM_PATH}?id=${r.id}`}
-                  aria-label={`Edit mata kuliah: ${r.nama}`}
-                  title="Edit"
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "icon" }),
-                    "size-8 text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-secondary)]",
-                  )}
-                >
-                  <Pencil className="size-4" />
-                </Link>
-                <HapusTridharmaButton
-                  id={r.id}
-                  judul={`${r.kode} - ${r.nama}`}
-                  entityLabel="mata kuliah"
-                  endpoint="/api/tridarma/pengajaran/matkul"
-                />
-              </div>
+              <TridharmaRowActions
+                canUpdate
+                editHref={`${FORM_PATH}?id=${r.id}`}
+                editLabel={`Edit mata kuliah: ${r.nama}`}
+                deleteSlot={
+                  <HapusTridharmaButton
+                    id={r.id}
+                    judul={`${r.kode} - ${r.nama}`}
+                    entityLabel="mata kuliah"
+                    endpoint="/api/tridarma/pengajaran/matkul"
+                  />
+                }
+              />
             ),
           },
         ] as DataTableColumn<ApiMatkul>[])
@@ -131,7 +176,9 @@ async function MatkulContent({
             : "Daftar mata kuliah Program Studi RPL"
         }
         basePath={BASE_PATH}
-        createAction={kelola ? { href: FORM_PATH, label: "Tambah Mata Kuliah" } : undefined}
+        createAction={
+          kelola ? { href: FORM_PATH, label: "Tambah Mata Kuliah" } : undefined
+        }
       />
 
       <PengajaranTabs aktif="matkul" />
@@ -157,7 +204,8 @@ async function MatkulContent({
             ? {
                 icon: <Search className="size-6" aria-hidden />,
                 title: "Mata kuliah tidak ditemukan",
-                description: "Tidak ada mata kuliah yang cocok dengan kata kunci.",
+                description:
+                  "Tidak ada mata kuliah yang cocok dengan kata kunci.",
                 action: (
                   <Link
                     href={BASE_PATH}
@@ -210,7 +258,11 @@ export default function MatkulPage({
   return (
     <div className="flex flex-col gap-4 pb-6">
       <div className="flex flex-col gap-6 px-6 pt-4">
-        <Suspense fallback={<div className="h-[400px] animate-pulse rounded-xl bg-[var(--color-bg-surface)]" />}>
+        <Suspense
+          fallback={
+            <div className="h-[400px] animate-pulse rounded-xl bg-[var(--color-bg-surface)]" />
+          }
+        >
           <MatkulContent searchParams={searchParams} />
         </Suspense>
       </div>

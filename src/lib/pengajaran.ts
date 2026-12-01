@@ -204,8 +204,8 @@ export async function requireMatkulManager(): Promise<MatkulManagerAuth> {
 
 /**
  * Validasi akses tulis kelas & berkas pengajaran (PRD 5.4):
- * Hanya Dosen (dan wajib sudah memiliki baris dosen / mengisi sinta_id).
- * Kaprodi dan Staff Kaprodi tidak boleh menambah, mengubah, atau menghapus kelas maupun berkas (403).
+ * Dosen dan Kaprodi (wajib sudah memiliki baris dosen / mengisi sinta_id).
+ * Staff Kaprodi tidak boleh menambah, mengubah, atau menghapus kelas maupun berkas (403).
  */
 export async function requireDosenPengajaranWriter(
   namaObjek = "data pengajaran",

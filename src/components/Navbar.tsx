@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Home,
   LayoutDashboard,
@@ -18,14 +18,12 @@ import {
   GraduationCap,
   Users,
   LogIn,
-  LogOut,
   Menu,
   X,
   type LucideIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import type { getArsipPermissions } from "@/lib/rbac";
 
 type Permissions = ReturnType<typeof getArsipPermissions>;
@@ -186,18 +184,14 @@ function Logo() {
 
 interface AppSidebarProps extends React.HTMLAttributes<HTMLElement> {
   permissions?: Permissions;
-  onLogout?: () => void;
 }
 
 export function AppSidebar({
   className,
   permissions,
-  onLogout,
   ...props
 }: AppSidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [loggingOut, setLoggingOut] = React.useState(false);
   // Simpan pathname saat drawer dibuka agar otomatis tertutup ketika rute berpindah tanpa useEffect
   const [openPathname, setOpenPathname] = React.useState<string | null>(null);
   const mobileOpen = openPathname === pathname;
@@ -222,23 +216,6 @@ export function AppSidebar({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [mobileOpen, closeMobile]);
-
-  const handleLogout = React.useCallback(async () => {
-    closeMobile();
-    if (onLogout) {
-      onLogout();
-      return;
-    }
-    setLoggingOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } catch (err) {
-      console.error("Logout:", err);
-    } finally {
-      router.replace("/login");
-      router.refresh();
-    }
-  }, [closeMobile, onLogout, router]);
 
   // Sembunyikan menu yang izinnya tidak dimiliki user.
   const visibleGroups = React.useMemo(
@@ -318,19 +295,9 @@ export function AppSidebar({
         </nav>
       </div>
 
-      {/* Footer */}
-      <div className="w-full bg-[#F1F2FE] px-4 py-5 lg:py-6">
-        {isAuthenticated ? (
-          <Button
-            variant="ghost"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="h-auto gap-2 p-0 text-base font-semibold text-red-700 hover:bg-transparent hover:text-red-800 lg:text-lg"
-          >
-            <LogOut className="size-6" strokeWidth={2} />
-            {loggingOut ? "Keluar..." : "Keluar Sistem"}
-          </Button>
-        ) : (
+      {/* Footer hanya untuk pengunjung yang belum login (tombol keluar ada di dropdown profil TopBar) */}
+      {!isAuthenticated && (
+        <div className="w-full bg-[#F1F2FE] px-4 py-5 lg:py-6">
           <Link
             href="/login"
             onClick={onItemSelect}
@@ -339,8 +306,8 @@ export function AppSidebar({
             <LogIn className="size-6" strokeWidth={2} />
             Masuk Sistem
           </Link>
-        )}
-      </div>
+        </div>
+      )}
     </>
   );
 

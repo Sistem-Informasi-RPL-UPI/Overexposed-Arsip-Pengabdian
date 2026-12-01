@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Tambah berkas pengajaran pada kelas milik sendiri (PRD 5.4): hanya Dosen.
+// Tambah berkas pengajaran pada kelas milik sendiri (PRD 5.4): Dosen dan Kaprodi.
 // Satu kelas boleh punya lebih dari satu berkas dengan jenis yang sama (misalnya dua Kuis).
 export async function POST(request: NextRequest) {
   const auth = await requireDosenPengajaranWriter("berkas pengajaran");

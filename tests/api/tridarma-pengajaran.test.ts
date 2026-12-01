@@ -203,7 +203,7 @@ describe("Kriteria 3: Pembatasan peran tulis antara Matkul vs Kelas & Berkas", (
     ).toBe(403);
   });
 
-  it.each(["Kaprodi", "Staff_Kaprodi", "Admin"])(
+  it.each(["Staff_Kaprodi", "Admin"])(
     "403 untuk %s pada endpoint tulis kelas dan berkas_pengajaran, namun 200 pada GET",
     async (peran) => {
       mocks.getSession.mockResolvedValue({ ...sesi(peran), dosen_id: 7 });
@@ -262,6 +262,42 @@ describe("Kriteria 3: Pembatasan peran tulis antara Matkul vs Kelas & Berkas", (
       ).toBe(403);
     },
   );
+
+  it("Kaprodi boleh membuat kelas miliknya sendiri (201) tetapi 403 mengubah kelas dosen lain", async () => {
+    mocks.getSession.mockResolvedValue({ ...sesi("Kaprodi"), dosen_id: 7 });
+    mocks.db.dosen.findUnique.mockResolvedValue({ id: 7 });
+    mocks.db.matkul.findUnique.mockResolvedValue({
+      id: 1,
+      kode: "RPL101",
+      nama: "Rekayasa Perangkat Lunak",
+    });
+    mocks.db.kelas.findUnique.mockResolvedValueOnce(null);
+    mocks.db.kelas.create.mockResolvedValue(KELAS_ROW);
+
+    const postRes = await postKelas(
+      jsonRequest(URL_KELAS, "POST", {
+        matkul_id: 1,
+        tahun_ajaran: "2025/2026",
+        semester: "Ganjil",
+      }),
+    );
+    expect(postRes.status).toBe(201);
+
+    mocks.db.kelas.findUnique.mockResolvedValueOnce({
+      id: 99,
+      matkul_id: 1,
+      dosen_id: 88,
+      tahun_ajaran: "2025/2026",
+      semester: "Ganjil",
+    });
+    const patchMilikOrangLain = await patchKelas(
+      jsonRequest("http://localhost/api/tridarma/pengajaran/kelas/99", "PATCH", {
+        semester: "Genap",
+      }),
+      ctx("99"),
+    );
+    expect(patchMilikOrangLain.status).toBe(403);
+  });
 });
 
 describe("Kriteria 1: CRUD Matkul oleh Kaprodi dan Staff Kaprodi", () => {

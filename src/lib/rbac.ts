@@ -69,7 +69,7 @@ export function evaluateRouteRbac(pathname: string, method: string, session: Loc
   // 1a. Modul 7 bagian pengajaran (PRD 5.4): memakai aturan hak akses tersendiri.
   // Mahasiswa & Umum tidak punya akses sama sekali (401 bila belum login, 403 bila sudah login).
   // Matkul: Dosen lihat, Kaprodi & Staff Kaprodi CRUD.
-  // Kelas & Berkas Pengajaran: Dosen CRUD milik sendiri, Kaprodi & Staff Kaprodi lihat saja.
+  // Kelas & Berkas Pengajaran: Dosen & Kaprodi CRUD milik sendiri, Staff Kaprodi lihat saja.
   const isPengajaran =
     matchesPrefix(pathname, "/api/tridarma/pengajaran") ||
     matchesPrefix(pathname, "/api/tridharma/pengajaran") ||
@@ -95,7 +95,7 @@ export function evaluateRouteRbac(pathname: string, method: string, session: Loc
         return { allowed: false, reason: "forbidden", role };
       }
 
-      if (role === "Dosen") {
+      if (role === "Dosen" || role === "Kaprodi") {
         return { allowed: true, role };
       }
       return { allowed: false, reason: "forbidden", role };
@@ -281,7 +281,7 @@ export function getTridharmaPermissions(session: LocalSessionPayload | null, own
 /**
  * Helper izin khusus bagian Pengajaran Modul 7 (PRD 5.4).
  * - Matkul: lihat oleh Dosen/Kaprodi/Staff Kaprodi; tambah/ubah/hapus hanya oleh Kaprodi & Staff Kaprodi.
- * - Kelas & Berkas Pengajaran: lihat oleh Dosen/Kaprodi/Staff Kaprodi; tambah/ubah/hapus hanya oleh Dosen (milik sendiri).
+ * - Kelas & Berkas Pengajaran: lihat oleh Dosen/Kaprodi/Staff Kaprodi; tambah/ubah/hapus oleh Dosen & Kaprodi (milik sendiri).
  * - Mahasiswa & Umum tidak memiliki akses sama sekali.
  */
 export function getPengajaranPermissions(
@@ -296,7 +296,8 @@ export function getPengajaranPermissions(
     (role === "Dosen" || role === "Kaprodi" || isStaffKaprodiRole(role));
   const canManageMatkul =
     isAuthenticated && (role === "Kaprodi" || isStaffKaprodiRole(role));
-  const canManageOwnKelasBerkas = isAuthenticated && role === "Dosen";
+  const canManageOwnKelasBerkas =
+    isAuthenticated && (role === "Dosen" || role === "Kaprodi");
 
   const userDosenId = session?.dosen_id ?? null;
   const isOwner =

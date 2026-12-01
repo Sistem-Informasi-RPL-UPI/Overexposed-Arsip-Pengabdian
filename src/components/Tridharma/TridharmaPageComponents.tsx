@@ -350,6 +350,46 @@ export function TridharmaFilterBar({
   );
 }
 
+/* ---------- Kartu Ringkasan Angka Horizontal ---------- */
+
+export function TridharmaSummaryCard({
+  label,
+  value,
+  icon,
+  iconClass = "bg-[var(--color-tint-secondary)] text-[var(--color-primary-strong)]",
+}: {
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  iconClass?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        tridharmaCardClass,
+        "flex items-center justify-between gap-4 p-5",
+      )}
+    >
+      <div>
+        <p className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.44px] text-[var(--color-text-secondary)]">
+          {label}
+        </p>
+        <p className="mt-1 font-heading text-[32px] font-bold leading-10 text-[var(--color-text-ink)]">
+          {value}
+        </p>
+      </div>
+      <span
+        className={cn(
+          "flex size-12 items-center justify-center rounded-lg",
+          iconClass,
+        )}
+      >
+        {icon}
+      </span>
+    </div>
+  );
+}
+
 /* ---------- Tombol Aksi Baris Tabel Tridharma (Lihat, Edit, Hapus) ---------- */
 
 export function TridharmaRowActions({
@@ -360,8 +400,8 @@ export function TridharmaRowActions({
   canUpdate,
   deleteSlot,
 }: {
-  detailHref: string;
-  detailLabel: string;
+  detailHref?: string;
+  detailLabel?: string;
   editHref?: string;
   editLabel?: string;
   canUpdate?: boolean;
@@ -369,17 +409,19 @@ export function TridharmaRowActions({
 }) {
   return (
     <div className="flex items-center justify-end gap-1">
-      <Link
-        href={detailHref}
-        aria-label={detailLabel}
-        title="Lihat detail"
-        className={cn(
-          buttonVariants({ variant: "ghost", size: "icon" }),
-          "size-8 text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-secondary)]",
-        )}
-      >
-        <Eye className="size-4.5" />
-      </Link>
+      {detailHref && (
+        <Link
+          href={detailHref}
+          aria-label={detailLabel ?? "Lihat detail"}
+          title="Lihat detail"
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "icon" }),
+            "size-8 text-[var(--color-primary-strong)] hover:bg-[var(--color-tint-secondary)]",
+          )}
+        >
+          <Eye className="size-4.5" />
+        </Link>
+      )}
 
       {canUpdate && editHref && (
         <Link

@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpen, FileText, GraduationCap, Plus, RotateCcw, Search } from "lucide-react";
+import {
+  AlertCircle,
+  BookOpen,
+  FileText,
+  GraduationCap,
+  Plus,
+  RotateCcw,
+  Search,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { getSession } from "@/lib/session";
@@ -21,6 +29,7 @@ import {
   TridharmaFilterBar,
   TridharmaPageHeader,
   TridharmaRowActions,
+  TridharmaSummaryCard,
   type TridharmaSearchParams,
 } from "@/components/Tridharma/TridharmaPageComponents";
 import { buttonVariants } from "@/components/ui/button";
@@ -34,34 +43,6 @@ const FORM_KELAS = "/tridharma/pengajaran/kelas/formulir";
 const PAGE_SIZE = 10;
 const FILTER_KEYS = ["q", "tahun_ajaran", "semester", "dosen"] as const;
 const ACTIVE_FILTER_KEYS = FILTER_KEYS;
-
-function StatCard({
-  label,
-  nilai,
-  ikon,
-}: {
-  label: string;
-  nilai: number;
-  ikon: ReactNode;
-}) {
-  return (
-    <section
-      className={cn(tridharmaCardClass, "flex items-center justify-between gap-4 p-5")}
-    >
-      <div>
-        <p className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.44px] text-[var(--color-text-secondary)]">
-          {label}
-        </p>
-        <p className="mt-1 font-heading text-[32px] font-bold leading-10 text-[var(--color-text-ink)]">
-          {nilai}
-        </p>
-      </div>
-      <span className="flex size-12 items-center justify-center rounded-lg bg-[var(--color-tint-secondary)] text-[var(--color-primary-strong)]">
-        {ikon}
-      </span>
-    </section>
-  );
-}
 
 async function PengajaranContent({
   searchParams,
@@ -77,9 +58,52 @@ async function PengajaranContent({
   if (!basePerms.canViewPengajaran) redirect("/akses-ditolak");
 
   const isDosen = basePerms.role === "Dosen";
+  const isKaprodi = basePerms.role === "Kaprodi";
   const punyaDosenId = session.dosen_id != null;
+  const bisaTambah = basePerms.canManageOwnKelasBerkas && punyaDosenId;
 
-  const semua = (await apiGetKelasList()) ?? [];
+  const subtitle = isDosen
+    ? "Kelas dan berkas pengajaran milik kamu"
+    : isKaprodi
+      ? "Kelas dan berkas pengajaran seluruh dosen; kelola kelas milik Anda"
+      : "Kelas dan berkas pengajaran seluruh dosen (hanya lihat)";
+
+  const kelasRes = await apiGetKelasList();
+  if (kelasRes === null) {
+    return (
+      <>
+        <TridharmaPageHeader
+          title="Data Pengajaran"
+          subtitle={subtitle}
+          basePath={BASE_PATH}
+          createAction={
+            bisaTambah ? { href: FORM_KELAS, label: "Tambah Kelas" } : undefined
+          }
+        />
+
+        <PengajaranTabs aktif="kelas" />
+
+        <section
+          role="alert"
+          className={cn(
+            tridharmaCardClass,
+            "flex items-start gap-3 border border-[var(--color-danger-solid)]/25 bg-[var(--color-danger-bg)] p-6 text-sm text-[var(--color-danger-solid)]",
+          )}
+        >
+          <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div>
+            <p className="font-semibold">Gagal memuat data kelas</p>
+            <p className="mt-1 text-xs leading-5 opacity-90">
+              Terjadi kesalahan saat mengambil daftar kelas dari server. Data
+              Anda tidak hilang; muat ulang halaman untuk mencoba lagi.
+            </p>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  const semua = kelasRes;
 
   // Filter diterapkan di server dari data yang sudah dibatasi hak akses oleh API.
   const q = firstParam(sp.q)?.trim().toLowerCase().slice(0, 100) ?? "";
@@ -92,7 +116,8 @@ async function PengajaranContent({
     if (semester && k.semester !== semester) return false;
     if (dosenId !== undefined && k.dosen_id !== dosenId) return false;
     if (q) {
-      const teks = `${k.matkul.kode} ${k.matkul.nama} ${k.dosen.nama ?? ""}`.toLowerCase();
+      const teks =
+        `${k.matkul.kode} ${k.matkul.nama} ${k.dosen.nama ?? ""}`.toLowerCase();
       if (!teks.includes(q)) return false;
     }
     return true;
@@ -103,7 +128,9 @@ async function PengajaranContent({
     .reverse()
     .map((t) => ({ value: t, label: t }));
   const dosenOpsi = Array.from(
-    new Map<number, string>(semua.map((k) => [k.dosen_id, k.dosen.nama ?? `Dosen #${k.dosen_id}`])),
+    new Map<number, string>(
+      semua.map((k) => [k.dosen_id, k.dosen.nama ?? `Dosen #${k.dosen_id}`]),
+    ),
   )
     .map(([value, label]) => ({ value: String(value), label }))
     .sort((a, b) => a.label.localeCompare(b.label, "id"));
@@ -118,7 +145,6 @@ async function PengajaranContent({
   const hasFilter = hasActiveTridharmaFilter(sp, ACTIVE_FILTER_KEYS);
   const totalBerkas = semua.reduce((n, k) => n + k.jumlah_berkas, 0);
   const totalMatkul = new Set(semua.map((k) => k.matkul_id)).size;
-  const bisaTambah = basePerms.canManageOwnKelasBerkas && punyaDosenId;
 
   const kolom: DataTableColumn<ApiKelasItem>[] = [
     {
@@ -149,7 +175,8 @@ async function PengajaranContent({
             key: "dosen",
             header: "Dosen",
             headerClassName: "w-[200px]",
-            cellClassName: "whitespace-normal pr-4 text-sm text-[var(--color-text-ink)]",
+            cellClassName:
+              "whitespace-normal pr-4 text-sm text-[var(--color-text-ink)]",
             render: (r) => r.dosen.nama ?? "-",
           },
         ] as DataTableColumn<ApiKelasItem>[])
@@ -158,14 +185,16 @@ async function PengajaranContent({
       key: "tahun_ajaran",
       header: "Tahun Ajaran",
       headerClassName: "w-[130px]",
-      cellClassName: "text-xs font-semibold tracking-[0.24px] text-[var(--color-text-ink)]",
+      cellClassName:
+        "text-xs font-semibold tracking-[0.24px] text-[var(--color-text-ink)]",
       render: (r) => r.tahun_ajaran,
     },
     {
       key: "semester",
       header: "Semester",
       headerClassName: "w-[110px]",
-      cellClassName: "text-xs font-semibold tracking-[0.24px] text-[var(--color-text-ink)]",
+      cellClassName:
+        "text-xs font-semibold tracking-[0.24px] text-[var(--color-text-ink)]",
       render: (r) => r.semester,
     },
     {
@@ -181,7 +210,10 @@ async function PengajaranContent({
       align: "right",
       headerClassName: "w-[130px]",
       render: (r) => {
-        const milik = getPengajaranPermissions(session, r.dosen_id).canUpdateKelasBerkas;
+        const milik = getPengajaranPermissions(
+          session,
+          r.dosen_id,
+        ).canUpdateKelasBerkas;
         return (
           <TridharmaRowActions
             detailHref={`${BASE_PATH}/kelas/${r.id}`}
@@ -196,6 +228,11 @@ async function PengajaranContent({
                   judul={`${r.matkul.nama} (${r.tahun_ajaran} ${r.semester})`}
                   entityLabel="kelas"
                   endpoint="/api/tridarma/pengajaran/kelas"
+                  peringatan={
+                    r.jumlah_berkas > 0
+                      ? `Semua berkas pengajaran di kelas ini (${r.jumlah_berkas} berkas) akan ikut terhapus secara permanen.`
+                      : "Semua berkas pengajaran yang terhubung dengan kelas ini akan ikut terhapus secara permanen."
+                  }
                 />
               ) : null
             }
@@ -211,26 +248,50 @@ async function PengajaranContent({
     <>
       <TridharmaPageHeader
         title="Data Pengajaran"
-        subtitle={
-          isDosen
-            ? "Kelas dan berkas pengajaran milik kamu"
-            : "Kelas dan berkas pengajaran seluruh dosen (hanya lihat)"
-        }
+        subtitle={subtitle}
         basePath={BASE_PATH}
-        createAction={bisaTambah ? { href: FORM_KELAS, label: "Tambah Kelas" } : undefined}
+        createAction={
+          bisaTambah ? { href: FORM_KELAS, label: "Tambah Kelas" } : undefined
+        }
       />
 
       <PengajaranTabs aktif="kelas" />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total Kelas" nilai={semua.length} ikon={<GraduationCap className="size-6" aria-hidden />} />
-        <StatCard label="Mata Kuliah" nilai={totalMatkul} ikon={<BookOpen className="size-6" aria-hidden />} />
-        <StatCard label="Total Berkas" nilai={totalBerkas} ikon={<FileText className="size-6" aria-hidden />} />
+        <TridharmaSummaryCard
+          label="Total Kelas"
+          value={semua.length}
+          icon={<GraduationCap className="size-6" aria-hidden />}
+        />
+        <TridharmaSummaryCard
+          label="Mata Kuliah"
+          value={totalMatkul}
+          icon={<BookOpen className="size-6" aria-hidden />}
+        />
+        <TridharmaSummaryCard
+          label="Total Berkas"
+          value={totalBerkas}
+          icon={<FileText className="size-6" aria-hidden />}
+        />
       </div>
 
-      {isDosen && !punyaDosenId && (
-        <section className={cn(tridharmaCardClass, "p-6 text-sm text-[var(--color-text-secondary)]")}>
-          Akun ini belum terhubung ke data dosen. Isi SINTA ID terlebih dahulu agar kelas bisa ditambahkan.
+      {basePerms.canManageOwnKelasBerkas && !punyaDosenId && (
+        <section
+          className={cn(
+            tridharmaCardClass,
+            "flex flex-wrap items-center justify-between gap-3 p-6 text-sm text-[var(--color-text-secondary)]",
+          )}
+        >
+          <p>
+            Akun ini belum terhubung ke data dosen. Isi SINTA ID terlebih dahulu
+            agar kelas bisa ditambahkan.
+          </p>
+          <Link
+            href="/profil"
+            className="inline-flex min-h-10 shrink-0 items-center rounded-lg bg-[var(--color-tint-secondary)] px-4 text-xs font-semibold text-[var(--color-primary-strong)] transition-colors hover:bg-[var(--color-tint-sky)]"
+          >
+            Isi SINTA ID di Profil
+          </Link>
         </section>
       )}
 
@@ -239,7 +300,9 @@ async function PengajaranContent({
         topContent={
           <TridharmaFilterBar
             basePath={BASE_PATH}
-            searchPlaceholder={isDosen ? "Cari mata kuliah..." : "Cari mata kuliah atau dosen..."}
+            searchPlaceholder={
+              isDosen ? "Cari mata kuliah..." : "Cari mata kuliah atau dosen..."
+            }
             searchAriaLabel="Cari kelas"
             searchDefaultValue={firstParam(sp.q) ?? ""}
             selectFilters={[
@@ -281,7 +344,8 @@ async function PengajaranContent({
             ? {
                 icon: <Search className="size-6" aria-hidden />,
                 title: "Kelas tidak ditemukan",
-                description: "Tidak ada kelas yang cocok dengan kata kunci atau filter yang dipilih.",
+                description:
+                  "Tidak ada kelas yang cocok dengan kata kunci atau filter yang dipilih.",
                 action: (
                   <Link
                     href={resetHref}
