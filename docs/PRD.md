@@ -2,7 +2,7 @@
 
 Dokumen ini adalah acuan untuk Claude Code dan pengembang. Tujuannya menjelaskan apa yang dibangun, keputusan yang sudah diambil, dan keputusan yang belum. **Bagian bertanda "Usulan" belum disetujui tim. Jangan diperlakukan sebagai keputusan final.** Bagian "Keputusan terbuka" harus ditanyakan ke pemilik proyek, bukan ditebak.
 
-Versi: 1.42. Berdasarkan ERD versi 6.
+Versi: 1.44. Berdasarkan ERD versi 6.
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,6 +49,8 @@ Versi: 1.42. Berdasarkan ERD versi 6.
 | 1.40  | 2026-11-30 | Halaman detail data tridarma di front-end (`/tridharma/{publikasi,penelitian,pengabdian,hki,buku}/[id]`, 8.6). Ikon mata di tabel kini membuka halaman detail, bukan situs luar; tautan sumber dan profil SINTA dipindah ke halaman detail. `HapusTridharmaButton` mendapat `redirectTo`. Tidak ada perubahan API, skema, dan RBAC. |
 | 1.41  | 2026-11-30 | Isian nama di semua form tridarma front-end memakai satu komponen (`src/components/Tridharma/InputPenulis.tsx`): satu baris dipisah `;` (5.7). HKI punya isian Inventor (wajib saat tambah) dan Pemegang (opsional), Buku punya isian Penulis, keduanya bisa diubah saat edit dan hanya dikirim bila diubah; pemilih anggota dosen dan mahasiswa dihapus beserta pembantunya di `src/lib/hki-config.ts`. `backfill_anggota` di crawler hanya menyambungkan nama yang cocok tepat satu dosen (5.3). Tidak ada perubahan API dan skema. |
 | 1.42  | 2026-11-30 | Keputusan penautan otomatis diubah (5.7): data yang ditambahkan manual dan sudah ada (kunci sama) ditautkan ke pengguna yang belum tertaut, **baik `sumber = sinta` maupun `manual`** (sebelumnya data SINTA ditolak `409`). Nama dosen ditambahkan di akhir teks `penulis` (publikasi, buku) atau `inventor` (IPRS), atau sebagai anggota kegiatan, bila belum ada; data SINTA yang diubah karena itu menjadi `manual`. Penerapan di `src/lib/nama-penulis.ts`. Kelima form tambah menampilkan pesan balasan (termasuk pesan "sudah dihubungkan") sebagai toast sebelum kembali ke daftar (`src/components/Tridharma/toast-tambah.ts`). Tidak ada perubahan skema. |
+| 1.43  | 2026-12-01 | Ubah `sinta_id` oleh pemilik akun (5.1): satu endpoint untuk tambah dan ubah. Data hasil crawl di baris dosen dikosongkan dan tautan SINTA dilepas, lalu pengguna diminta tarik data ulang. Data yang tidak lagi tertaut ke siapa pun dihapus (5.7). Tidak ada perubahan skema. |
+| 1.44  | 2026-12-01 | Endpoint `GET /api/profil` untuk menu Profil Saya (6.5): data sesi SSO ditambah `sinta_id` dari tabel `dosen`, untuk semua peran yang login. Aturan `/api/profil` ditambahkan di `src/lib/rbac.ts`. Tidak ada perubahan skema. Ubah `sinta_id` (5.1) belum dibangun. |
 
 ---
 
@@ -132,6 +134,15 @@ Aturan:
 - **Tidak ada `email` dan `nip` di tabel `dosen`.** Hubungan ke SSO hanya lewat `user_id`. Tidak ada pencocokan nama ke SSO.
 - `dosen.nama` dan `nama_normal` tetap berasal dari SINTA, karena `nama_normal` dipakai mencocokkan nama ketua dan anggota di `kegiatan_anggota` (juga dari SINTA). Jangan menimpanya dengan nama SSO. Nama tampilan di aplikasi diambil dari sesi SSO.
 - Tiga baris `dosen` di dump lama adalah data uji dari masa sebelum SSO. Buang, jangan di-seed.
+
+**Ubah `sinta_id` (keputusan 2026-12-01).** Hanya pemilik akun yang bisa mengubah `sinta_id` miliknya, termasuk Staff Kaprodi terhadap dirinya sendiri. Tambah dan ubah memakai satu endpoint (`PUT /api/dosen/sinta-id`): bila baris `dosen` belum ada dibuat, bila sudah ada `sinta_id`-nya diganti. Saat diganti:
+
+- `sinta_id` baru harus unik. Bila sudah dipakai dosen lain, ditolak.
+- Kolom hasil crawl di baris `dosen` dikosongkan: `nama`, `nama_normal`, `afiliasi`, `departemen`, skor, metrik, `sync_status`, dan `last_synced_at`. Data manual tidak disentuh.
+- Tautan hasil crawl (`publikasi_dosen`, `iprs_dosen`, `buku_dosen` dengan sumber SINTA, dan `kegiatan_anggota` yang berasal dari crawl) dilepas. Tautan manual tetap.
+- Data yang tidak lagi tertaut ke siapa pun setelah tautan dilepas dihapus, sesuai aturan hapus di 5.7. Data SINTA yang terhapus boleh muncul lagi saat crawl (12 nomor 28).
+- Pengguna diminta tarik data ulang. Aturan 7 hari tidak berlaku karena `sync_status` dikosongkan.
+- Perubahan dicatat di `log_aktivitas` (`modul = 7`, `aksi = ubah`, `objek = dosen`) dengan nilai lama dan baru.
 
 ### 5.2 Sumber data: SINTA publik
 
@@ -417,6 +428,7 @@ Dosen boleh melihat Dashboard (diputuskan 2026-11-21, bagian 12 nomor 13).
 
 - Data dari sesi SSO, ditambah `sinta_id` dari tabel `dosen` bila role-nya memakainya.
 - Mahasiswa tidak punya baris `dosen`, jadi tidak ada `sinta_id`.
+- Endpoint `GET /api/profil`, untuk semua peran yang sudah login (tanpa login `401`). Respons `200 { "data": { sub, nama, email, nip, role, sinta_id } }` dengan `Cache-Control: no-store`. `sinta_id` dicari lewat `user_id = sub` (bukan `dosen_id` di sesi), hanya untuk Dosen, Kaprodi, dan Staff Kaprodi, dan bernilai `null` bila tidak ada baris atau belum terisi. Penerapan di `src/app/api/profil/route.ts`.
 
 ### 6.6 Aturan umum
 
@@ -684,6 +696,7 @@ sacibiru-modul/
 │  │  │  └─ refresh/route.ts
 │  │  └─ api/
 │  │     ├─ me/route.ts               (data sesi aktif, 401 bila belum login)
+│     ├─ profil/route.ts           (GET Profil Saya: data sesi dan sinta_id, 6.5)
 │  │     ├─ dashboard/route.ts        (GET dashboard arsip)
 │  │     ├─ dev-login/route.ts        (khusus development, nonaktif di production)
 │  │     ├─ crawler/health/route.ts   (ping warm-up ke Render, hanya dipanggil dari halaman sinkron)
@@ -849,4 +862,4 @@ Nomor disimpan tetap supaya referensi di bagian lain tetap benar. Yang sudah dip
 9. API Modul 7 (tridarma, CRUD manual dengan cek duplikat 5.7, lalu pengajaran dengan aturan 5.4).
 10. Tinjauan keamanan sisi SSO, lalu tes untuk logika murni (normalisasi nama, hash, status retensi, upsert, aturan 7 hari, cek duplikat CRUD manual).
 
-**Status Modul 4 (2026-11-21).** Sudah ada beserta tes: perubahan skema dan `v_arsip`, `hitungRetensi`, helper log aktivitas, API kategori, API arsip, dashboard, validasi arsip oleh Kaprodi, dan endpoint daftar log aktivitas (6.7). Belum ada: profil saya. Perintah tes: `npm test` (Vitest) dan `python -m unittest discover -s crawler/tests` (Python, dengan dependensi crawler terpasang, misalnya lewat `crawler/.venv`).
+**Status Modul 4 (2026-11-21).** Sudah ada beserta tes: perubahan skema dan `v_arsip`, `hitungRetensi`, helper log aktivitas, API kategori, API arsip, dashboard, validasi arsip oleh Kaprodi, endpoint daftar log aktivitas (6.7), dan profil saya (6.5). Perintah tes: `npm test` (Vitest) dan `python -m unittest discover -s crawler/tests` (Python, dengan dependensi crawler terpasang, misalnya lewat `crawler/.venv`).

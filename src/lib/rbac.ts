@@ -167,6 +167,11 @@ export function evaluateRouteRbac(pathname: string, method: string, session: Loc
     return { allowed: false, reason: "forbidden", role };
   }
 
+  // Profil Saya (PRD 6.5): semua peran yang sudah login.
+  if (matchesPrefix(pathname, "/api/profil")) {
+    return isAuthenticated ? { allowed: true, role } : { allowed: false, reason: "unauthenticated", role };
+  }
+
   // 3. Log aktivitas (PRD 6.1 & 6.4): hanya Staff Kaprodi dan Kaprodi (baca saja)
   if (isLogAktivitasPath(pathname)) {
     if (!isAuthenticated) {
