@@ -59,16 +59,14 @@ function getPublikasiColumns(
       render: (r) => (
         <>
           {r.judul}
-          <span className="block text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
-            Dosen:{" "}
-            {r.dosen
-              .map((d) => d.nama)
-              .filter(Boolean)
-              .join(", ") ||
-              r.penulis ||
-              "-"}
-            {r.jenis ? ` · ${r.jenis}` : ""}
+          <span className="line-clamp-2 text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
+            Penulis: {r.penulis || "-"}
           </span>
+          {r.jenis && (
+            <span className="block text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
+              {r.jenis}
+            </span>
+          )}
         </>
       ),
     },

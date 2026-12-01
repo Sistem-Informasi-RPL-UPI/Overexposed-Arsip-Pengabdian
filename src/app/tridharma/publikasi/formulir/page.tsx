@@ -52,12 +52,7 @@ async function FormGuard({
         jenis: detail.jenis ?? "",
         akreditasi: detail.kuartil ?? detail.akreditasi ?? "",
         doi: detail.doi ?? "",
-        penulis:
-          detail.penulis ??
-          detail.dosen
-            .map((d) => d.nama)
-            .filter(Boolean)
-            .join("; "),
+        penulis: detail.penulis ?? "",
       }}
     />
   );

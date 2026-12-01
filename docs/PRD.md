@@ -2,7 +2,7 @@
 
 Dokumen ini adalah acuan untuk Claude Code dan pengembang. Tujuannya menjelaskan apa yang dibangun, keputusan yang sudah diambil, dan keputusan yang belum. **Bagian bertanda "Usulan" belum disetujui tim. Jangan diperlakukan sebagai keputusan final.** Bagian "Keputusan terbuka" harus ditanyakan ke pemilik proyek, bukan ditebak.
 
-Versi: 1.47. Berdasarkan ERD versi 6.
+Versi: 1.48. Berdasarkan ERD versi 6.
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,6 +54,7 @@ Versi: 1.47. Berdasarkan ERD versi 6.
 | 1.45  | 2026-12-01 | Tambah dan ubah `sinta_id` dibangun sebagai `PUT /api/profil` (5.1, 6.5), logika di `src/lib/sinta-id.ts`. `POST /api/dosen/sinta-id` dihapus (galat baru memakai kunci `message`). Aturan pelepasan tautan di 5.1 dikoreksi: tautan HKI, buku, dan kegiatan tidak menyimpan asalnya, jadi mengikuti `sumber` data; nama anggota kegiatan tidak dihapus. Ubah ditolak saat sinkron berjalan. Tidak ada perubahan skema. |
 | 1.46  | 2026-12-01 | Skor dan metrik SINTA tampil di dashboard tridarma saat satu dosen dipilih (8.7). Front-end saja, memakai `GET /api/tridarma/dosen/[id]` yang sudah ada. Tidak ada perubahan API dan skema. |
 | 1.47  | 2026-12-01 | Daftar "Pilih Dosen" di dashboard dan lima halaman data tridarma menyembunyikan dosen yang sedang ditampilkan; kartu dosen milik akun yang login muncul paling depan dengan penanda "Anda" saat dosen lain ditampilkan (8.2). Front-end saja. |
+| 1.48  | 2026-12-01 | Nama penulis di front-end tridarma diambil dari teks data, bukan dosen tertaut: tabel publikasi dan buku menampilkan "Penulis", tabel HKI "Inventor" (menggantikan "Ketua"), begitu juga aktivitas buku di dashboard (5.7). Formulir edit publikasi tidak lagi mengisi penulis dari dosen tertaut atau nama sendiri, dan hanya mengirim penulis bila diubah. Tidak ada perubahan API dan skema. |
 
 ---
 
@@ -574,6 +575,7 @@ Variabel lingkungan:
 - Umum (tanpa login): hanya bisa melihat data. Tombol tambah, ubah, hapus tidak ditampilkan, dan tombol login yang muncul. Bila tombol tambah, ubah, hapus tetap diklik, arahkan ke login.
 - Mahasiswa: hanya bisa melihat data, tanpa tombol tambah, ubah, hapus, atau crawl.
 - Setiap data tridarma menampilkan label sumbernya (SINTA atau manual). Tombol ubah dan hapus tampil untuk data milik sendiri, baik `manual` maupun SINTA (5.7). Pesan konfirmasi hapus sebaiknya menjelaskan bahwa data tetap ada untuk dosen lain bila masih ada yang tertaut.
+- Nama orang yang ditampilkan pada data berasal dari teks `penulis` (publikasi, buku) atau `inventor` (HKI) apa adanya, bukan dari daftar dosen tertaut. Dosen tertaut hanya ditampilkan terpisah di halaman detail.
 - Daftar "Pilih Dosen" tidak memuat dosen yang sedang ditampilkan. Kartu dosen milik pengguna ada di urutan pertama dengan penanda "Anda", supaya mudah kembali ke datanya sendiri.
 - Default tampilan (5.9): dosen, Kaprodi, atau Staff Kaprodi yang sudah punya `dosen_id` di sesi membuka tab tridarma dengan `dosen_id` miliknya sendiri. Dosen lain dilihat lewat dropdown filter, yang mengganti `dosen_id`. Peran tanpa `dosen_id` (Umum, Mahasiswa, atau yang belum mengisi `sinta_id`) memanggil tanpa filter atau memilih dosen dulu. Server tidak menentukan default ini.
 - Form tambah data manual menampilkan pesan 409 duplikat apa adanya, termasuk pesan "sudah ada di data". Bila respons `200` memuat `ditautkan = true`, tampilkan pesan bahwa data itu sudah ada dan sudah dihubungkan ke akun pengguna, lengkap dengan judulnya. Tidak ada tombol tambahan.

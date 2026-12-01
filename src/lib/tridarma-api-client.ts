@@ -468,13 +468,7 @@ export async function apiGetTridharmaDashboard(dosenId?: number) {
         ? b.isbn
           ? `ISBN: ${b.isbn}`
           : null
-        : `Dosen: ${
-            b.dosen
-              .slice(0, 2)
-              .map((d) => d.nama)
-              .filter(Boolean)
-              .join(", ") || "-"
-          }`,
+        : `Penulis: ${b.penulis || "-"}`,
       kategori: "Buku" as const,
       tahun: b.tahun,
     })),

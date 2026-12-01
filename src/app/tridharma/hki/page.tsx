@@ -102,23 +102,14 @@ function getHkiColumns(
       header: "Judul HKI",
       cellClassName:
         "whitespace-normal py-5 pr-6 text-sm font-semibold leading-5 text-[var(--color-text-ink)]",
-      render: (r) => {
-        const ketua =
-          r.inventor?.split(";")[0]?.trim() || r.dosen[0]?.nama || null;
-        return (
-          <>
-            {r.judul}
-            {ketua && (
-              <span className="block text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
-                Ketua:{" "}
-                <span className="font-semibold text-[var(--color-text-ink)]">
-                  {ketua}
-                </span>
-              </span>
-            )}
-          </>
-        );
-      },
+      render: (r) => (
+        <>
+          {r.judul}
+          <span className="line-clamp-2 text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
+            Inventor: {r.inventor || "-"}
+          </span>
+        </>
+      ),
     },
     {
       key: "tahun",

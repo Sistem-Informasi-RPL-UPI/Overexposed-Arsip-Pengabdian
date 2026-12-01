@@ -98,7 +98,8 @@ export default function FormulirPublikasi({
   const router = useRouter();
   const modeEdit = awal !== undefined;
   const [penulisTeks, setPenulisTeks] = React.useState(
-    awal?.penulis ? awal.penulis : `${ketua.nama}; `,
+    // Saat edit, isian kosong tetap kosong. Nama sendiri hanya mengisi awal saat menambah.
+    awal ? (awal.penulis ?? "") : `${ketua.nama}; `,
   );
   const [status, setStatus] = React.useState<{
     ok: boolean;
@@ -141,7 +142,8 @@ export default function FormulirPublikasi({
       kuartil,
       akreditasi,
       doi: get("doi") || null,
-      ...(daftarPenulis.length > 0
+      // Saat edit, penulis hanya dikirim bila diubah.
+      ...(daftarPenulis.length > 0 && penulisTeks !== awal?.penulis
         ? { penulis: daftarPenulis.join("; ") }
         : {}),
     };
@@ -309,6 +311,7 @@ export default function FormulirPublikasi({
         <InputPenulis
           nilai={penulisTeks}
           onChange={setPenulisTeks}
+          wajib={!modeEdit}
           className={inputClass}
         />
       </section>

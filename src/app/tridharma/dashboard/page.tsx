@@ -128,7 +128,7 @@ async function DashboardContent({
         <>
           {a.judul}
           {a.detail && (
-            <span className="block text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
+            <span className="line-clamp-2 text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
               {a.detail}
             </span>
           )}

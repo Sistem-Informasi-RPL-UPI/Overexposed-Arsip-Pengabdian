@@ -72,7 +72,14 @@ function getBukuColumns(
       header: "Judul Buku",
       cellClassName:
         "whitespace-normal py-5 pr-6 text-sm font-semibold leading-5 text-[var(--color-text-ink)]",
-      render: (r) => r.judul,
+      render: (r) => (
+        <>
+          {r.judul}
+          <span className="line-clamp-2 text-xs font-normal leading-4 tracking-[0.24px] text-[var(--color-text-secondary)]">
+            Penulis: {r.penulis || "-"}
+          </span>
+        </>
+      ),
     },
     {
       key: "tahun",
