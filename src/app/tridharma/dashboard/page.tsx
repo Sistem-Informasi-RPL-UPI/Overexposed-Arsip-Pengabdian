@@ -24,7 +24,8 @@ import {
 } from "@/lib/tridarma-api-client";
 import DataTable, { type DataTableColumn } from "@/components/Arsip/DataTable";
 import StatCard from "@/components/Tridharma/Dashboard/StatCard";
-import DaftarDosen from "@/components/Tridharma/DaftarDosen";
+import RingkasanSinta from "@/components/Tridharma/Dashboard/RingkasanSinta";
+import DaftarDosen, { pilihanDosen } from "@/components/Tridharma/DaftarDosen";
 import {
   firstParam,
   tridharmaCardClass,
@@ -73,7 +74,7 @@ async function DashboardContent({
     dosenId !== undefined ? apiGetProfilDosen(dosenId) : null,
   ]);
 
-  const daftarDosen = daftarSemua.filter((d) => d.id !== session?.dosen_id);
+  const daftarDosen = pilihanDosen(daftarSemua, dosenId, session?.dosen_id);
 
   const dosenTidakAda = dosenId !== undefined && !profil;
   const data = dosenTidakAda ? null : dataRaw;
@@ -242,8 +243,11 @@ async function DashboardContent({
         </section>
       )}
 
+      {profil && <RingkasanSinta profil={profil} milikSendiri={milikSendiri} />}
+
       <DaftarDosen
         dosen={daftarDosen}
+        idSaya={session?.dosen_id}
         hrefBase={HREF_DOSEN}
         desc={`Pilih dosen untuk melihat publikasi dan kegiatannya (${daftarDosen.length} dosen)`}
       />

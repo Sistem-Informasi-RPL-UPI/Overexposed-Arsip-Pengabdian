@@ -2,7 +2,7 @@
 
 Dokumen ini adalah acuan untuk Claude Code dan pengembang. Tujuannya menjelaskan apa yang dibangun, keputusan yang sudah diambil, dan keputusan yang belum. **Bagian bertanda "Usulan" belum disetujui tim. Jangan diperlakukan sebagai keputusan final.** Bagian "Keputusan terbuka" harus ditanyakan ke pemilik proyek, bukan ditebak.
 
-Versi: 1.45. Berdasarkan ERD versi 6.
+Versi: 1.47. Berdasarkan ERD versi 6.
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,6 +52,8 @@ Versi: 1.45. Berdasarkan ERD versi 6.
 | 1.43  | 2026-12-01 | Ubah `sinta_id` oleh pemilik akun (5.1): satu endpoint untuk tambah dan ubah. Data hasil crawl di baris dosen dikosongkan dan tautan SINTA dilepas, lalu pengguna diminta tarik data ulang. Data yang tidak lagi tertaut ke siapa pun dihapus (5.7). Tidak ada perubahan skema. |
 | 1.44  | 2026-12-01 | Endpoint `GET /api/profil` untuk menu Profil Saya (6.5): data sesi SSO ditambah `sinta_id` dari tabel `dosen`, untuk semua peran yang login. Aturan `/api/profil` ditambahkan di `src/lib/rbac.ts`. Tidak ada perubahan skema. Ubah `sinta_id` (5.1) belum dibangun. |
 | 1.45  | 2026-12-01 | Tambah dan ubah `sinta_id` dibangun sebagai `PUT /api/profil` (5.1, 6.5), logika di `src/lib/sinta-id.ts`. `POST /api/dosen/sinta-id` dihapus (galat baru memakai kunci `message`). Aturan pelepasan tautan di 5.1 dikoreksi: tautan HKI, buku, dan kegiatan tidak menyimpan asalnya, jadi mengikuti `sumber` data; nama anggota kegiatan tidak dihapus. Ubah ditolak saat sinkron berjalan. Tidak ada perubahan skema. |
+| 1.46  | 2026-12-01 | Skor dan metrik SINTA tampil di dashboard tridarma saat satu dosen dipilih (8.7). Front-end saja, memakai `GET /api/tridarma/dosen/[id]` yang sudah ada. Tidak ada perubahan API dan skema. |
+| 1.47  | 2026-12-01 | Daftar "Pilih Dosen" di dashboard dan lima halaman data tridarma menyembunyikan dosen yang sedang ditampilkan; kartu dosen milik akun yang login muncul paling depan dengan penanda "Anda" saat dosen lain ditampilkan (8.2). Front-end saja. |
 
 ---
 
@@ -572,6 +574,7 @@ Variabel lingkungan:
 - Umum (tanpa login): hanya bisa melihat data. Tombol tambah, ubah, hapus tidak ditampilkan, dan tombol login yang muncul. Bila tombol tambah, ubah, hapus tetap diklik, arahkan ke login.
 - Mahasiswa: hanya bisa melihat data, tanpa tombol tambah, ubah, hapus, atau crawl.
 - Setiap data tridarma menampilkan label sumbernya (SINTA atau manual). Tombol ubah dan hapus tampil untuk data milik sendiri, baik `manual` maupun SINTA (5.7). Pesan konfirmasi hapus sebaiknya menjelaskan bahwa data tetap ada untuk dosen lain bila masih ada yang tertaut.
+- Daftar "Pilih Dosen" tidak memuat dosen yang sedang ditampilkan. Kartu dosen milik pengguna ada di urutan pertama dengan penanda "Anda", supaya mudah kembali ke datanya sendiri.
 - Default tampilan (5.9): dosen, Kaprodi, atau Staff Kaprodi yang sudah punya `dosen_id` di sesi membuka tab tridarma dengan `dosen_id` miliknya sendiri. Dosen lain dilihat lewat dropdown filter, yang mengganti `dosen_id`. Peran tanpa `dosen_id` (Umum, Mahasiswa, atau yang belum mengisi `sinta_id`) memanggil tanpa filter atau memilih dosen dulu. Server tidak menentukan default ini.
 - Form tambah data manual menampilkan pesan 409 duplikat apa adanya, termasuk pesan "sudah ada di data". Bila respons `200` memuat `ditautkan = true`, tampilkan pesan bahwa data itu sudah ada dan sudah dihubungkan ke akun pengguna, lengkap dengan judulnya. Tidak ada tombol tambahan.
 - Bagian pengajaran (5.4): Kaprodi dan Staff Kaprodi hanya melihat `kelas` dan `berkas_pengajaran`, jadi tombol tambah, ubah, hapus di bagian itu tidak ditampilkan untuk mereka. Mahasiswa dan Umum tidak melihat bagian ini sama sekali.
@@ -655,6 +658,14 @@ Batas yang diterima: `IN_PROGRESS` yang tertinggal (misalnya fungsi Vercel mati 
 - Tombol Kembali membawa filter dan nomor halaman daftar. Tombol Ubah dan Hapus hanya bila `bisa_diubah`; setelah hapus kembali ke daftar.
 - Publikasi menampilkan tombol ke tiap alamat sumber (`tautan` dan `link`), hanya alamat `http` atau `https`.
 - Penelitian, pengabdian, HKI, dan buku tidak punya tautan per data, jadi yang ditampilkan tautan profil SINTA dosen yang tertaut.
+
+### 8.7 Skor dan metrik SINTA di dashboard (front-end)
+
+Di `/tridharma/dashboard`, bagian "Skor dan Metrik SINTA" muncul bila satu dosen ditampilkan (diri sendiri atau `?dosen=`), tidak pada ringkasan seluruh dosen. Terbuka untuk semua peran (5.9).
+
+- Empat skor `sinta_skor`: `SINTA Score Overall` paling besar, lalu `SINTA Score 3Yr`, `Affil Score`, `Affil Score 3Yr`.
+- Tabel `sinta_metrik` dengan kolom Scopus, Google Scholar, WOS. Urutan baris mengikuti halaman SINTA: Article, Citation, Cited Document, H-Index, i10-Index, G-Index.
+- Waktu `last_synced_at` ditampilkan bila ada. Dosen tanpa skor dan metrik mendapat keterangan bahwa data belum ditarik.
 
 ## 9. Porting MariaDB ke Postgres (Neon) dan Prisma
 
