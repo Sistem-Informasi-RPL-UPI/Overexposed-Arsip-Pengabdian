@@ -36,7 +36,6 @@ import {
   TridharmaFilterBar,
   TridharmaPageHeader,
   TridharmaRowActions,
-  TridharmaSummaryCard,
   TridharmaUnlinkedSection,
   type TridharmaSearchParams,
 } from "@/components/Tridharma/TridharmaPageComponents";
@@ -241,41 +240,39 @@ async function HkiContent({
       <TridharmaPageHeader
         title="Data HKI"
         subtitle={
-          perluPilih
-            ? "Pilih dosen untuk melihat HKI-nya"
-            : milikSendiri
-              ? "HKI milik kamu"
-              : dosenProfil?.nama
-                ? `HKI ${dosenProfil.nama}`
-                : "HKI dosen"
+          !perluPilih && !milikSendiri
+            ? (dosenProfil?.nama ?? "HKI dosen")
+            : undefined
         }
         basePath={BASE_PATH}
         showBackToOwnLink={
           personal && dosenParam !== undefined && !milikSendiri
         }
         backToOwnLabel="Kembali ke HKI saya"
+        totalBadges={
+          listRes
+            ? [
+                {
+                  icon: <FolderOpen className="size-5" aria-hidden />,
+                  label: "Total HKI",
+                  valueText: `${totalScope} HKI`,
+                },
+                {
+                  icon: <BadgeCheck className="size-5" aria-hidden />,
+                  label: "Telah Disetujui",
+                  valueText: `${totalDisetujui} HKI`,
+                  iconClass:
+                    "bg-[var(--color-success-bg)] text-[var(--color-success-text)]",
+                },
+              ]
+            : undefined
+        }
         createAction={
-          perms.canCreate
+          perms.canCreate && milikSendiri
             ? { href: FORM_PATH, label: "Tambah HKI" }
             : undefined
         }
       />
-
-      {listRes && (
-        <section className="grid gap-4 sm:grid-cols-2">
-          <TridharmaSummaryCard
-            label="Total Kegiatan"
-            value={totalScope}
-            icon={<FolderOpen className="size-6" aria-hidden />}
-          />
-          <TridharmaSummaryCard
-            label="Telah Disetujui"
-            value={totalDisetujui}
-            icon={<BadgeCheck className="size-6" aria-hidden />}
-            iconClass="bg-[#d6f6e8] text-[#176f41]"
-          />
-        </section>
-      )}
 
       {perluPilih ? (
         <>

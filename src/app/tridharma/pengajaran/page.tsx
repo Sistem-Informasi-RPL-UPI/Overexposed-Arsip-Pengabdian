@@ -58,15 +58,8 @@ async function PengajaranContent({
   if (!basePerms.canViewPengajaran) redirect("/akses-ditolak");
 
   const isDosen = basePerms.role === "Dosen";
-  const isKaprodi = basePerms.role === "Kaprodi";
   const punyaDosenId = session.dosen_id != null;
   const bisaTambah = basePerms.canManageOwnKelasBerkas && punyaDosenId;
-
-  const subtitle = isDosen
-    ? "Kelas dan berkas pengajaran milik kamu"
-    : isKaprodi
-      ? "Kelas dan berkas pengajaran seluruh dosen; kelola kelas milik Anda"
-      : "Kelas dan berkas pengajaran seluruh dosen (hanya lihat)";
 
   const kelasRes = await apiGetKelasList();
   if (kelasRes === null) {
@@ -74,7 +67,6 @@ async function PengajaranContent({
       <>
         <TridharmaPageHeader
           title="Data Pengajaran"
-          subtitle={subtitle}
           basePath={BASE_PATH}
           createAction={
             bisaTambah ? { href: FORM_KELAS, label: "Tambah Kelas" } : undefined
@@ -248,7 +240,6 @@ async function PengajaranContent({
     <>
       <TridharmaPageHeader
         title="Data Pengajaran"
-        subtitle={subtitle}
         basePath={BASE_PATH}
         createAction={
           bisaTambah ? { href: FORM_KELAS, label: "Tambah Kelas" } : undefined
@@ -360,7 +351,7 @@ async function PengajaranContent({
                 icon: <GraduationCap className="size-6" aria-hidden />,
                 title: "Belum ada kelas tercatat",
                 description: bisaTambah
-                  ? "Tambahkan kelas pertama kamu, lalu lampirkan link RPS, slide, soal ujian, dan berkas lainnya."
+                  ? "Tambahkan kelas pertama Anda, lalu lampirkan link RPS, slide, soal ujian, dan berkas lainnya."
                   : "Belum ada kelas yang tercatat.",
                 action: bisaTambah ? (
                   <Link

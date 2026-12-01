@@ -206,13 +206,9 @@ async function PengabdianContent({
       <TridharmaPageHeader
         title="Data Pengabdian"
         subtitle={
-          perluPilih
-            ? "Pilih dosen untuk melihat pengabdiannya"
-            : milikSendiri
-              ? "Pengabdian milik kamu"
-              : dosenProfil?.nama
-                ? `Pengabdian ${dosenProfil.nama}`
-                : "Pengabdian dosen"
+          !perluPilih && !milikSendiri
+            ? (dosenProfil?.nama ?? "Pengabdian dosen")
+            : undefined
         }
         basePath={BASE_PATH}
         showBackToOwnLink={
@@ -229,7 +225,7 @@ async function PengabdianContent({
             : undefined
         }
         createAction={
-          perms.canCreate
+          perms.canCreate && milikSendiri
             ? { href: FORM_PATH, label: "Tambah Pengabdian" }
             : undefined
         }

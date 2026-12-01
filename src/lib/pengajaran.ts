@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import type { JenisBerkas, Semester } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import {
+  BERKAS_JUDUL_MAKS,
+  validasiJudulBerkasOpsional,
+} from "@/lib/pengajaran-config";
 import { getPengajaranPermissions } from "@/lib/rbac";
 import { getSession, type LocalSessionPayload } from "@/lib/session";
 import {
@@ -573,6 +577,15 @@ function parseRequiredHttpUrl(raw: unknown, label: string): FieldResult<string> 
   return { ok: true, value: parsed.value! };
 }
 
+function parseJudulBerkasOpsional(raw: unknown): FieldResult<string | null> {
+  const base = parseOptionalStringBase(raw, "Judul berkas", BERKAS_JUDUL_MAKS);
+  if (!base.ok || base.value === null) return base;
+
+  const galat = validasiJudulBerkasOpsional(base.value);
+  if (galat) return { ok: false, message: galat };
+  return base;
+}
+
 export function parseCreateBerkasPengajaranPayload(
   rawBody: unknown,
 ):
@@ -597,7 +610,7 @@ export function parseCreateBerkasPengajaranPayload(
   );
   if (!link.ok) return link;
 
-  const judul = parseOptionalStringBase(rawBody.judul, "Judul berkas", 255);
+  const judul = parseJudulBerkasOpsional(rawBody.judul);
   if (!judul.ok) return judul;
 
   const keterangan = parseOptionalStringBase(
@@ -656,7 +669,7 @@ export function parsePatchBerkasPengajaranPayload(
   }
 
   if ("judul" in rawBody) {
-    const res = parseOptionalStringBase(rawBody.judul, "Judul berkas", 255);
+    const res = parseJudulBerkasOpsional(rawBody.judul);
     if (!res.ok) return res;
     data.judul = res.value;
   }

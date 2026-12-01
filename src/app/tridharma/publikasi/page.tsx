@@ -211,13 +211,9 @@ async function PublikasiContent({
       <TridharmaPageHeader
         title="Data Publikasi"
         subtitle={
-          perluPilih
-            ? "Publikasi seluruh dosen · pilih dosen di bawah untuk melihat per dosen"
-            : milikSendiri
-              ? "Publikasi milik kamu"
-              : dosenProfil?.nama
-                ? `Publikasi ${dosenProfil.nama}`
-                : "Publikasi dosen"
+          !perluPilih && !milikSendiri
+            ? (dosenProfil?.nama ?? "Publikasi dosen")
+            : undefined
         }
         basePath={BASE_PATH}
         showBackToOwnLink={
@@ -234,7 +230,7 @@ async function PublikasiContent({
             : undefined
         }
         createAction={
-          perms.canCreate
+          perms.canCreate && milikSendiri
             ? { href: FORM_PATH, label: "Tambah Publikasi" }
             : undefined
         }

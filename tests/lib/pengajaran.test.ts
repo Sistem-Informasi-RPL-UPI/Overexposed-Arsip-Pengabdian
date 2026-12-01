@@ -176,6 +176,46 @@ describe("Validasi Berkas Pengajaran", () => {
     ).toBe(false);
   });
 
+  it("menolak judul berkas yang berisi URL/tautan atau melebihi 100 karakter", () => {
+    for (const judulTautan of [
+      "https://drive.google.com/file/d/123",
+      "http://upi.edu/rps",
+      "www.google.com",
+      "Lihat di drive.google.com/abc",
+      "bit.ly/rps-rpl",
+    ]) {
+      expect(
+        parseCreateBerkasPengajaranPayload({
+          kelas_id: 5,
+          jenis: "RPS",
+          judul: judulTautan,
+          link: "https://drive.google.com/file/d/123",
+        }).ok,
+      ).toBe(false);
+      expect(
+        parsePatchBerkasPengajaranPayload({ judul: judulTautan }).ok,
+      ).toBe(false);
+    }
+
+    expect(
+      parseCreateBerkasPengajaranPayload({
+        kelas_id: 5,
+        jenis: "RPS",
+        judul: "A".repeat(101),
+        link: "https://drive.google.com/file/d/123",
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      parseCreateBerkasPengajaranPayload({
+        kelas_id: 5,
+        jenis: "Slide",
+        judul: "Slide Bab 2.1 - Entity Relationship (Dr. Budi)",
+        link: "https://drive.google.com/file/d/123",
+      }).ok,
+    ).toBe(true);
+  });
+
   it("parsePatchBerkasPengajaranPayload mendukung update parsial dan menolak link tidak valid", () => {
     expect(
       parsePatchBerkasPengajaranPayload({
