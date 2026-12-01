@@ -167,9 +167,15 @@ export function evaluateRouteRbac(pathname: string, method: string, session: Loc
     return { allowed: false, reason: "forbidden", role };
   }
 
-  // Profil Saya (PRD 6.5): semua peran yang sudah login.
+  // Profil Saya (PRD 6.5): semua peran yang sudah login boleh melihat. Mengisi sinta_id (PRD 5.1) hanya peran dosen.
   if (matchesPrefix(pathname, "/api/profil")) {
-    return isAuthenticated ? { allowed: true, role } : { allowed: false, reason: "unauthenticated", role };
+    if (!isAuthenticated) {
+      return { allowed: false, reason: "unauthenticated", role };
+    }
+    if (!isRead && role !== "Dosen" && role !== "Kaprodi" && !isStaffKaprodiRole(role)) {
+      return { allowed: false, reason: "forbidden", role };
+    }
+    return { allowed: true, role };
   }
 
   // 3. Log aktivitas (PRD 6.1 & 6.4): hanya Staff Kaprodi dan Kaprodi (baca saja)

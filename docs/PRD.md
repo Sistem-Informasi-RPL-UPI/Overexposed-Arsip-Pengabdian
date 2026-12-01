@@ -2,7 +2,7 @@
 
 Dokumen ini adalah acuan untuk Claude Code dan pengembang. Tujuannya menjelaskan apa yang dibangun, keputusan yang sudah diambil, dan keputusan yang belum. **Bagian bertanda "Usulan" belum disetujui tim. Jangan diperlakukan sebagai keputusan final.** Bagian "Keputusan terbuka" harus ditanyakan ke pemilik proyek, bukan ditebak.
 
-Versi: 1.44. Berdasarkan ERD versi 6.
+Versi: 1.45. Berdasarkan ERD versi 6.
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,6 +51,7 @@ Versi: 1.44. Berdasarkan ERD versi 6.
 | 1.42  | 2026-11-30 | Keputusan penautan otomatis diubah (5.7): data yang ditambahkan manual dan sudah ada (kunci sama) ditautkan ke pengguna yang belum tertaut, **baik `sumber = sinta` maupun `manual`** (sebelumnya data SINTA ditolak `409`). Nama dosen ditambahkan di akhir teks `penulis` (publikasi, buku) atau `inventor` (IPRS), atau sebagai anggota kegiatan, bila belum ada; data SINTA yang diubah karena itu menjadi `manual`. Penerapan di `src/lib/nama-penulis.ts`. Kelima form tambah menampilkan pesan balasan (termasuk pesan "sudah dihubungkan") sebagai toast sebelum kembali ke daftar (`src/components/Tridharma/toast-tambah.ts`). Tidak ada perubahan skema. |
 | 1.43  | 2026-12-01 | Ubah `sinta_id` oleh pemilik akun (5.1): satu endpoint untuk tambah dan ubah. Data hasil crawl di baris dosen dikosongkan dan tautan SINTA dilepas, lalu pengguna diminta tarik data ulang. Data yang tidak lagi tertaut ke siapa pun dihapus (5.7). Tidak ada perubahan skema. |
 | 1.44  | 2026-12-01 | Endpoint `GET /api/profil` untuk menu Profil Saya (6.5): data sesi SSO ditambah `sinta_id` dari tabel `dosen`, untuk semua peran yang login. Aturan `/api/profil` ditambahkan di `src/lib/rbac.ts`. Tidak ada perubahan skema. Ubah `sinta_id` (5.1) belum dibangun. |
+| 1.45  | 2026-12-01 | Tambah dan ubah `sinta_id` dibangun sebagai `PUT /api/profil` (5.1, 6.5), logika di `src/lib/sinta-id.ts`. `POST /api/dosen/sinta-id` dihapus (galat baru memakai kunci `message`). Aturan pelepasan tautan di 5.1 dikoreksi: tautan HKI, buku, dan kegiatan tidak menyimpan asalnya, jadi mengikuti `sumber` data; nama anggota kegiatan tidak dihapus. Ubah ditolak saat sinkron berjalan. Tidak ada perubahan skema. |
 
 ---
 
@@ -125,24 +126,33 @@ Alur login pertama:
 1. Pengguna login lewat SSO (`/sso/login` → `/auth/callback`). Saat callback (maupun `/auth/refresh` dan `/api/dev-login`), backend **tidak membuat baris baru dan tidak menimpa baris `dosen`**, melainkan hanya mencari baris yang sudah ada lewat `findUnique` berdasarkan `user_id = sub`. Bila belum ada, `dosen_id` di sesi bernilai `null`.
 2. Bila role `Mahasiswa` (atau `Umum`), tidak ada baris `dosen` dan tidak diminta `sinta_id`.
 3. Bila role `Kaprodi` atau `Dosen` dan `dosen_id` di sesi masih `null` (belum ada baris `dosen` dengan `user_id = sub`), pengguna diminta mengisi `sinta_id` di aplikasi. Untuk `Staff Kaprodi`, pengisian `sinta_id` **boleh dilewati**. Staff Kaprodi yang melewati tidak punya baris `dosen`, dan bisa mengisi `sinta_id` kapan saja nanti.
-4. Setelah `sinta_id` diisi (lewat endpoint `/api/dosen/sinta-id`), barulah baris `dosen` dibuat dengan `user_id = sub` dan cookie `app_session` diperbarui dengan `dosen_id`. Endpoint ini **hanya menambah baris `dosen`**. Crawl tidak dijalankan otomatis. Kolom `nama`, `nama_normal`, `afiliasi`, `departemen`, skor, dan metrik tetap kosong sampai pengguna menekan tombol sinkron (8.1). Baris baru itu belum punya `sync_status` dan `last_synced_at`, sehingga aturan 7 hari langsung membolehkan sinkron pertama.
+4. Setelah `sinta_id` diisi (lewat `PUT /api/profil`), barulah baris `dosen` dibuat dengan `user_id = sub` dan cookie `app_session` diperbarui dengan `dosen_id`. Endpoint ini **hanya menambah baris `dosen`**. Crawl tidak dijalankan otomatis. Kolom `nama`, `nama_normal`, `afiliasi`, `departemen`, skor, dan metrik tetap kosong sampai pengguna menekan tombol sinkron (8.1). Baris baru itu belum punya `sync_status` dan `last_synced_at`, sehingga aturan 7 hari langsung membolehkan sinkron pertama.
 5. Login berikutnya langsung menemukan baris `dosen` lewat `user_id` dan menyimpan `dosen.id` ke `app_session.dosen_id`.
 
 Aturan:
 
-- `dosen.user_id` wajib dan unik. `dosen.sinta_id` unik (target desain wajib diisi; pada migrasi saat ini sementara nullable agar selaras dengan penyesuaian sebelumnya, dan aman dikembalikan `NOT NULL` setelah endpoint `/api/dosen/sinta-id` aktif).
+- `dosen.user_id` wajib dan unik. `dosen.sinta_id` unik (target desain wajib diisi; pada migrasi saat ini sementara nullable agar selaras dengan penyesuaian sebelumnya, dan aman dikembalikan `NOT NULL` setelah pengisian lewat `PUT /api/profil` aktif).
 - **Tidak ada `email` dan `nip` di tabel `dosen`.** Hubungan ke SSO hanya lewat `user_id`. Tidak ada pencocokan nama ke SSO.
 - `dosen.nama` dan `nama_normal` tetap berasal dari SINTA, karena `nama_normal` dipakai mencocokkan nama ketua dan anggota di `kegiatan_anggota` (juga dari SINTA). Jangan menimpanya dengan nama SSO. Nama tampilan di aplikasi diambil dari sesi SSO.
 - Tiga baris `dosen` di dump lama adalah data uji dari masa sebelum SSO. Buang, jangan di-seed.
 
-**Ubah `sinta_id` (keputusan 2026-12-01).** Hanya pemilik akun yang bisa mengubah `sinta_id` miliknya, termasuk Staff Kaprodi terhadap dirinya sendiri. Tambah dan ubah memakai satu endpoint (`PUT /api/dosen/sinta-id`): bila baris `dosen` belum ada dibuat, bila sudah ada `sinta_id`-nya diganti. Saat diganti:
+**Ubah `sinta_id` (keputusan 2026-12-01).** Hanya pemilik akun yang bisa mengubah `sinta_id` miliknya, termasuk Staff Kaprodi terhadap dirinya sendiri. Tambah dan ubah memakai satu endpoint, `PUT /api/profil` dengan body `{ "sinta_id": "..." }` (angka, 1 sampai 20 digit):
 
-- `sinta_id` baru harus unik. Bila sudah dipakai dosen lain, ditolak.
-- Kolom hasil crawl di baris `dosen` dikosongkan: `nama`, `nama_normal`, `afiliasi`, `departemen`, skor, metrik, `sync_status`, dan `last_synced_at`. Data manual tidak disentuh.
-- Tautan hasil crawl (`publikasi_dosen`, `iprs_dosen`, `buku_dosen` dengan sumber SINTA, dan `kegiatan_anggota` yang berasal dari crawl) dilepas. Tautan manual tetap.
-- Data yang tidak lagi tertaut ke siapa pun setelah tautan dilepas dihapus, sesuai aturan hapus di 5.7. Data SINTA yang terhapus boleh muncul lagi saat crawl (12 nomor 28).
-- Pengguna diminta tarik data ulang. Aturan 7 hari tidak berlaku karena `sync_status` dikosongkan.
-- Perubahan dicatat di `log_aktivitas` (`modul = 7`, `aksi = ubah`, `objek = dosen`) dengan nilai lama dan baru.
+| Kondisi | Respons |
+| --- | --- |
+| Belum punya baris `dosen` | `201`, baris dibuat |
+| `sinta_id` sama dengan yang tersimpan | `200` "SINTA ID tidak berubah." |
+| `sinta_id` diganti | `200` "Data SINTA lama sudah dihapus. Silakan tarik data SINTA ulang." |
+| Dipakai akun lain, atau dosen itu sedang disinkron (`IN_PROGRESS`) | `409` |
+| Body tidak valid, tanpa login, peran Mahasiswa atau Umum | `400`, `401`, `403` |
+
+Sukses berbentuk `{ "message", "data": { dosen_id, sinta_id, diganti } }` dan menulis ulang cookie `app_session`. Saat diganti, dalam satu transaksi:
+
+- Kolom hasil crawl di baris `dosen` dikosongkan: `nama`, `nama_normal`, `afiliasi`, `departemen`, `sync_status`, dan `last_synced_at`, beserta baris `sinta_skor` dan `sinta_metrik`. `crawl_log` dibiarkan sebagai riwayat. Aturan 7 hari otomatis membolehkan sinkron ulang.
+- Tautan yang dilepas: `publikasi_dosen` dengan `source` selain `manual`. Untuk `iprs_dosen`, `buku_dosen`, dan `kegiatan_anggota`, yang tidak menyimpan asal tautan, tautan ke data `sumber = sinta`. Pada kegiatan hanya `dosen_id` yang dikosongkan; nama anggota tetap.
+- Data yang tautannya baru dilepas dan tidak lagi tertaut ke siapa pun dihapus. Untuk kegiatan, "tertaut" berarti ada anggota dengan `dosen_id` terisi (5.7). Data SINTA yang terhapus boleh muncul lagi saat crawl (12 nomor 28).
+- Akibat yang diterima: tautan HKI, buku, dan kegiatan `sinta` hasil penautan otomatis ikut terlepas, sedangkan data dari profil lama yang sudah menjadi `manual` tetap tertaut pada ketiga jenis itu. Publikasi mengikuti `source` tautannya, bukan `sumber` data.
+- Dicatat di `log_aktivitas` (`modul = 7`, `aksi = ubah`, `objek = dosen`) dengan `sinta_id` lama, baru, dan jumlah data terhapus.
 
 ### 5.2 Sumber data: SINTA publik
 
@@ -428,6 +438,7 @@ Dosen boleh melihat Dashboard (diputuskan 2026-11-21, bagian 12 nomor 13).
 
 - Data dari sesi SSO, ditambah `sinta_id` dari tabel `dosen` bila role-nya memakainya.
 - Mahasiswa tidak punya baris `dosen`, jadi tidak ada `sinta_id`.
+- `PUT /api/profil` menambah atau mengganti `sinta_id` milik sendiri (5.1).
 - Endpoint `GET /api/profil`, untuk semua peran yang sudah login (tanpa login `401`). Respons `200 { "data": { sub, nama, email, nip, role, sinta_id } }` dengan `Cache-Control: no-store`. `sinta_id` dicari lewat `user_id = sub` (bukan `dosen_id` di sesi), hanya untuk Dosen, Kaprodi, dan Staff Kaprodi, dan bernilai `null` bila tidak ada baris atau belum terisi. Penerapan di `src/app/api/profil/route.ts`.
 
 ### 6.6 Aturan umum
@@ -696,13 +707,12 @@ sacibiru-modul/
 │  │  │  └─ refresh/route.ts
 │  │  └─ api/
 │  │     ├─ me/route.ts               (data sesi aktif, 401 bila belum login)
-│     ├─ profil/route.ts           (GET Profil Saya: data sesi dan sinta_id, 6.5)
+│     ├─ profil/route.ts           (GET Profil Saya 6.5; PUT tambah atau ubah sinta_id 5.1)
 │  │     ├─ dashboard/route.ts        (GET dashboard arsip)
 │  │     ├─ dev-login/route.ts        (khusus development, nonaktif di production)
 │  │     ├─ crawler/health/route.ts   (ping warm-up ke Render, hanya dipanggil dari halaman sinkron)
 │  │     ├─ crawler/health/route.ts   (ping warm-up ke Render, hanya dipanggil dari halaman sinkron)
-│  │     ├─ dosen/sinta-id/route.ts
-│  │     ├─ dosen/sinkron/route.ts
+│  │  │     ├─ dosen/sinkron/route.ts
 │  │     ├─ dosen/sinkron/status/route.ts
 │  │     ├─ staff-kaprodi/sinkron/route.ts
 │  │     ├─ log-aktivitas/route.ts    (GET daftar log, Staff Kaprodi dan Kaprodi)
@@ -744,6 +754,7 @@ sacibiru-modul/
 │  │  ├─ tridarma-opsi.ts         (pilihan dropdown filter: daftar tetap dan nilai unik dari data)
 │  │  ├─ sinkron.ts               (aturan 7 hari dan kondisi updateMany atomik, logika murni)
 │  │  ├─ sinkron-proses.ts        (alur pesan IN_PROGRESS, panggil layanan, kembalikan pesanan, log)
+│  │  ├─ sinta-id.ts                (tambah dan ubah sinta_id, pelepasan tautan SINTA)
 │  │  ├─ rbac.ts
 │  │  └─ crawler-client.ts        (HTTP ke layanan Python: health dan sync)
 │  └─ proxy.ts                        (Next.js 16 Proxy: refresh sesi & RBAC rute)
