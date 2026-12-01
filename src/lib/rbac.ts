@@ -72,7 +72,8 @@ export function evaluateRouteRbac(pathname: string, method: string, session: Loc
   // Kelas & Berkas Pengajaran: Dosen CRUD milik sendiri, Kaprodi & Staff Kaprodi lihat saja.
   const isPengajaran =
     matchesPrefix(pathname, "/api/tridarma/pengajaran") ||
-    matchesPrefix(pathname, "/api/tridharma/pengajaran");
+    matchesPrefix(pathname, "/api/tridharma/pengajaran") ||
+    matchesPrefix(pathname, "/tridharma/pengajaran");
 
   if (isPengajaran) {
     if (!isAuthenticated) {
@@ -345,6 +346,8 @@ export function getArsipPermissions(session: LocalSessionPayload | null) {
     canViewLogAktivitas: staffKaprodi || kaprodi,
     // Halaman /tridharma/dosen dan menunya di sidebar.
     canViewDaftarDosen: staffKaprodi || kaprodi,
+    // Menu dan halaman /tridharma/pengajaran (PRD 5.4): Dosen, Kaprodi, Staff Kaprodi. Mahasiswa dan Umum tidak.
+    canViewPengajaran: isAuthenticated && (role === "Dosen" || kaprodi || staffKaprodi),
     canManageArsip: staffKaprodi,
     canManageKategori: staffKaprodi,
     canValidate: kaprodi,

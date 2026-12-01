@@ -15,6 +15,7 @@ import {
   HeartHandshake,
   ClipboardCheck,
   BookOpen,
+  GraduationCap,
   Users,
   LogIn,
   LogOut,
@@ -93,6 +94,12 @@ const groups: NavGroup[] = [
       },
       { label: "HKI", href: "/tridharma/hki", icon: ClipboardCheck },
       { label: "Buku", href: "/tridharma/buku", icon: BookOpen },
+      {
+        label: "Pengajaran",
+        href: "/tridharma/pengajaran",
+        icon: GraduationCap,
+        izin: "canViewPengajaran",
+      },
       {
         label: "Dosen",
         href: "/tridharma/dosen",
