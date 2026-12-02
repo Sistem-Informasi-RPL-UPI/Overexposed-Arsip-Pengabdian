@@ -2,7 +2,7 @@
 
 Dokumen ini adalah acuan untuk Claude Code dan pengembang. Tujuannya menjelaskan apa yang dibangun, keputusan yang sudah diambil, dan keputusan yang belum. **Bagian bertanda "Usulan" belum disetujui tim. Jangan diperlakukan sebagai keputusan final.** Bagian "Keputusan terbuka" harus ditanyakan ke pemilik proyek, bukan ditebak.
 
-Versi: 1.51. Berdasarkan ERD versi 6.
+Versi: 1.52. Berdasarkan ERD versi 6.
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,6 +58,7 @@ Versi: 1.51. Berdasarkan ERD versi 6.
 | 1.49  | 2026-12-01 | Pencocokan cadangan untuk IPRS dan buku (5.3): bila kunci tidak ketemu, judul dan tahun sama dan nomor permohonan atau ISBN kosong di salah satu sisi dianggap data yang sama, di API (`src/lib/serupa.ts`) dan crawler (`kunci_serupa`). Formulir front-end dilengkapi: nomor permohonan (HKI), tempat terbit (buku), skema (pengabdian), serta penerbit, link, sitasi, dan pilihan kuartil dan akreditasi terpisah (publikasi). Diperbaiki: edit pengabdian menghapus skema dan edit publikasi menghapus akreditasi. Tidak ada perubahan skema database. |
 | 1.50  | 2026-12-01 | Pengecekan "nama sudah ada" saat penautan otomatis mengenali nama yang disingkat (5.7, `src/lib/nama-penulis.ts`). Hanya menentukan perlu tidaknya nama ditambahkan ke teks, bukan siapa yang tertaut. Tidak ada perubahan API dan skema. |
 | 1.51  | 2026-12-01 | Saat dosen menambah kegiatan yang sudah ada, baris anggota tanpa pemilik yang namanya disingkat ditautkan kepadanya bila tepat satu yang cocok (5.7). Edit menerima nama singkatan yang sudah tertaut, dan baris lama milik sendiri dihapus bila namanya diganti. Crawl tetap mencocokkan nama persis. Tidak ada perubahan API dan skema. |
+| 1.52  | 2026-12-02 | Deploy crawler di Render memakai Docker (8): skrip `render-build.sh` dan `render-start.sh` (salinan template Selenium yang tidak dipakai) dihapus, `crawler/.dockerignore` ditambahkan, dan `DATABASE_URL` layanan Python dikoreksi menjadi URL pooled (sebelumnya tertulis URL langsung di daftar variabel). Tidak ada perubahan kode dan skema. |
 
 ---
 
@@ -524,8 +525,9 @@ Endpoint layanan: `GET /health`, `POST /sync` (rincian di 8.3).
 Variabel lingkungan:
 
 - Next.js (Vercel): `CRAWLER_URL` (alamat layanan Render), `INTERNAL_KEY`. Keduanya harus diisi juga di environment Vercel.
-- Layanan Python (Render): `INTERNAL_KEY` (nilai sama dengan Next.js), `DATABASE_URL` (URL langsung), `PORT` (diisi Render). Opsional: `DELAY_CATEGORY` (bawaan 1,5), `DELAY_DOSEN_MIN`, `DELAY_DOSEN_MAX`, `SISA_IN_PROGRESS_MENIT` (bawaan 10). Contoh di `crawler/.env.example`.
+- Layanan Python (Render): `INTERNAL_KEY` (nilai sama dengan Next.js), `DATABASE_URL` (URL pooled, sama dengan aturan di atas), `PORT` (diisi Render). Opsional: `DELAY_CATEGORY` (bawaan 1,5), `DELAY_DOSEN_MIN`, `DELAY_DOSEN_MAX`, `SISA_IN_PROGRESS_MENIT` (bawaan 10). Contoh di `crawler/.env.example`.
 - Nilai rahasia dibuat sendiri dan tidak pernah ditulis di repo atau di chat. File `.env` wajib di-gitignore.
+- Pengaturan Render: Language Docker, Root Directory `crawler`, Dockerfile Path `./Dockerfile`, Health Check Path `/health`. Tidak ada skrip `.sh`. Di Vercel, `CRAWLER_URL` berisi alamat layanan Render (`https://nama-layanan.onrender.com`).
 
 ### 8.1 Hak menjalankan crawling
 
