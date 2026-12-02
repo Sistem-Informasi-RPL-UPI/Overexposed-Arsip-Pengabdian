@@ -27,7 +27,7 @@ function PermissionItem({ label, allowed }: { label: string; allowed: boolean })
 async function ArsipContent() {
   const session = await getSession();
   if (!session) {
-    redirect("/sso/login");
+    redirect("/login");
   }
 
   const perms = getArsipPermissions(session);
