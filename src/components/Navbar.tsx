@@ -36,6 +36,7 @@ type BoolPermissionKey = {
 type NavItem = {
   label: string;
   href: string;
+  exact?: boolean;
   matchPrefixes?: string[];
   icon: LucideIcon;
   izin?: BoolPermissionKey; // kosong = semua user yang login boleh lihat
@@ -49,6 +50,7 @@ type NavGroup = {
 const mainItem: NavItem = {
   label: "Menu Utama",
   href: "/",
+  exact: true,
   icon: Home,
 };
 
@@ -58,7 +60,8 @@ const groups: NavGroup[] = [
     items: [
       {
         label: "Dashboard",
-        href: "/arsip/dashboard",
+        href: "/arsip",
+        exact: true,
         icon: LayoutDashboard,
         izin: "canViewArsip",
       },
@@ -81,7 +84,8 @@ const groups: NavGroup[] = [
     items: [
       {
         label: "Dashboard",
-        href: "/tridharma/dashboard",
+        href: "/tridharma",
+        exact: true,
         icon: LayoutDashboard,
       },
       { label: "Publikasi", href: "/tridharma/publikasi", icon: FileText },
@@ -122,6 +126,9 @@ const groups: NavGroup[] = [
 ];
 
 function isNavItemActive(pathname: string, item: NavItem): boolean {
+  if (item.exact) {
+    return pathname === item.href;
+  }
   const prefixes = item.matchPrefixes ?? [item.href];
   return prefixes.some(
     (prefix) =>

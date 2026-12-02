@@ -85,9 +85,7 @@ export async function GET(request: NextRequest) {
   const dummyUser = DEV_USERS[role];
   const mode = request.nextUrl.searchParams.get("mode");
   const defaultRedirect =
-    role === "Staff_Kaprodi" || role === "Admin"
-      ? "/arsip/dashboard"
-      : "/tridharma/dashboard";
+    role === "Staff_Kaprodi" || role === "Admin" ? "/arsip" : "/tridharma";
   const redirectPath = sanitizeNextPath(
     request.nextUrl.searchParams.get("next"),
     defaultRedirect

@@ -232,11 +232,11 @@ export function DevLoginPanel({
                   Otomatis sesuai peran (Dashboard Arsip / Tridharma)
                 </option>
                 <option value="/">Beranda (/)</option>
-                <option value="/tridharma/dashboard">
-                  /tridharma/dashboard (Dashboard Tridharma)
+                <option value="/tridharma">
+                  /tridharma (Dashboard Tridharma)
                 </option>
-                <option value="/arsip/dashboard">
-                  /arsip/dashboard (Dashboard Arsip)
+                <option value="/arsip">
+                  /arsip (Dashboard Arsip)
                 </option>
                 <option value="/login">
                   Tetap di /login (lihat status sesi aktif)

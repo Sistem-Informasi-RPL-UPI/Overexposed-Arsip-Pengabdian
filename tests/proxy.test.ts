@@ -173,8 +173,8 @@ describe("proxy: penyegaran sesi mengambil dosen_id terbaru", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
-  it("Next.js App Router prefetch (next-router-prefetch: 1) ke /arsip/dashboard tidak redirect ke /sso/login", async () => {
-    const req = new NextRequest("http://localhost:3000/arsip/dashboard", {
+  it("Next.js App Router prefetch (next-router-prefetch: 1) ke /arsip tidak redirect ke /sso/login", async () => {
+    const req = new NextRequest("http://localhost:3000/arsip", {
       headers: {
         cookie: "sso_refresh=x",
         rsc: "1",
@@ -189,8 +189,8 @@ describe("proxy: penyegaran sesi mengambil dosen_id terbaru", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
-  it("navigasi RSC klik <Link> tanpa sesi ke /arsip/dashboard diarahkan ke /login internal (bukan /sso/login)", async () => {
-    const req = new NextRequest("http://localhost:3000/arsip/dashboard", {
+  it("navigasi RSC klik <Link> tanpa sesi ke /arsip diarahkan ke /login internal (bukan /sso/login)", async () => {
+    const req = new NextRequest("http://localhost:3000/arsip", {
       headers: {
         rsc: "1",
       },

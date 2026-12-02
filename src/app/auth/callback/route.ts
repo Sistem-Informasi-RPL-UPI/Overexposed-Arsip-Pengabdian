@@ -199,8 +199,8 @@ export async function GET(request: NextRequest) {
     // 8. Redirect ke halaman dashboard sesuai role
     const redirectPath =
       payload.role === "Staff_Kaprodi" || payload.role === "Admin"
-        ? "/arsip/dashboard"
-        : "/tridharma/dashboard";
+        ? "/arsip"
+        : "/tridharma";
     const response = NextResponse.redirect(new URL(redirectPath, request.url));
     response.headers.set("Cache-Control", "no-store");
 
