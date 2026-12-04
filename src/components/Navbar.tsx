@@ -8,6 +8,7 @@ import {
   Home,
   LayoutDashboard,
   Inbox,
+  ShieldCheck,
   FolderUp,
   ScrollText,
   FileText,
@@ -70,6 +71,12 @@ const groups: NavGroup[] = [
         href: "/arsip/daftar",
         icon: Inbox,
         izin: "canViewArsip",
+      },
+      {
+        label: "Validasi Arsip",
+        href: "/arsip/validasi",
+        icon: ShieldCheck,
+        izin: "canValidate",
       },
       {
         label: "Kategori",
