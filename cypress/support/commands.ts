@@ -25,8 +25,11 @@ Cypress.Commands.add('loginSSO', (peran: Peran) => {
           const ssoUrl: string = res.headers.location as string
           const ssoOrigin = new URL(ssoUrl).origin
 
+          // Buka /login dulu agar origin utama (top) tetap localhost:3000.
+          cy.visit('/login')
+
           // cy.request tidak meneruskan cookie ke browser, jadi nilai sso_tx diambil dari header
-          // Set-Cookie lalu dipasang sendiri. Cookie ini harus ada sebelum pindah ke SSO.
+          // Set-Cookie lalu dipasang sendiri sebelum pindah ke SSO.
           const setCookie = ([] as string[]).concat(res.headers['set-cookie'] ?? [])
           const txRaw = setCookie.find((c) => c.startsWith('sso_tx='))
           expect(txRaw, 'header Set-Cookie sso_tx dari /sso/login').to.exist
@@ -35,16 +38,17 @@ Cypress.Commands.add('loginSSO', (peran: Peran) => {
           cy.getCookie('sso_tx').should('exist')
 
           cy.visit(ssoUrl)
-          // Kalau SSO masih punya sesi login dari run sebelumnya, ia langsung mengembalikan browser
-          // ke localhost tanpa form. Form dan klik "Masuk" dijalankan di dalam cy.origin supaya
-          // perpindahan ke localhost setelah klik tidak membuat Cypress salah membaca origin.
-          cy.location('origin').then((origin) => {
-            if (origin === ssoOrigin) {
-              cy.get('input[name="identifier"]').type(kredensial.username)
-              cy.get('input[name="password"]').type(kredensial.password, { log: false })
+          // Jalankan pengisian form dan klik Masuk di dalam cy.origin agar origin utama
+          // tes tetap localhost:3000 saat SSO me-redirect kembali ke /auth/callback.
+          cy.origin(
+            ssoOrigin,
+            { args: { username: kredensial.username, password: kredensial.password } },
+            ({ username, password }) => {
+              cy.get('input[name="identifier"]').type(username)
+              cy.get('input[name="password"]').type(password, { log: false })
               cy.contains('button[type="submit"]', 'Masuk').click()
-            }
-          })
+            },
+          )
           // Setelah SSO selesai, browser kembali ke callback aplikasi di localhost.
           cy.location('host', { timeout: 20000 }).should('eq', 'localhost:3000')
         })
