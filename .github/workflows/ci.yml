@@ -46,4 +46,7 @@ jobs:
         run: pip install -r crawler/requirements-dev.txt
 
       - name: Run Crawler Unit Tests
+        env:
+          DATABASE_URL: postgresql://tes
+          INTERNAL_KEY: tes
         run: python -m unittest discover -s crawler/tests -v
