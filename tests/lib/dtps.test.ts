@@ -321,7 +321,7 @@ describe("parseDtpsKegiatanFilters & parseDtpsPublikasiFilters", () => {
 
     const fp = parseDtpsPublikasiFilters(
       new URLSearchParams(
-        "luaran_dtps=penelitian&jenis_publikasi_dtps=seminar_wilayah&status_kategori=sudah",
+        "luaran_dtps=penelitian&jenis_publikasi_dtps=seminar_wilayah&status_kategori=sudah&sertakan_belum=true",
       ),
     );
     expect(fp).toMatchObject({
@@ -331,6 +331,7 @@ describe("parseDtpsKegiatanFilters & parseDtpsPublikasiFilters", () => {
         jenisPublikasiDtps: "seminar_wilayah",
         statusKategori: "sudah",
         rentangTs: false,
+        sertakanBelum: true,
       },
     });
   });

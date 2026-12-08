@@ -293,7 +293,19 @@ export function buildDtpsPublikasiWhere(
 ): Prisma.PublikasiWhereInput {
   const syarat: Prisma.PublikasiWhereInput[] = [];
 
-  if (f.luaranDtps) syarat.push({ luaran_dtps: f.luaranDtps });
+  if (f.luaranDtps) {
+    if (f.sertakanBelum && f.statusKategori === "semua" && !f.jenisPublikasiDtps) {
+      syarat.push({
+        OR: [
+          { luaran_dtps: f.luaranDtps, jenis_publikasi_dtps: { not: null } },
+          { luaran_dtps: null },
+          { jenis_publikasi_dtps: null },
+        ],
+      });
+    } else {
+      syarat.push({ luaran_dtps: f.luaranDtps });
+    }
+  }
   if (f.jenisPublikasiDtps) {
     syarat.push({ jenis_publikasi_dtps: f.jenisPublikasiDtps });
   }

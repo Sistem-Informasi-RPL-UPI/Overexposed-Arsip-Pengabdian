@@ -4,8 +4,15 @@ import type {
   LuaranPublikasiDtps,
   SumberPembiayaanDtps,
 } from "@/generated/prisma/client";
-import { isPlainObject, type FieldResult } from "@/lib/tridarma";
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, type Halaman } from "@/lib/tridarma-baca";
+import type { FieldResult } from "@/lib/tridarma";
+import type { Halaman } from "@/lib/tridarma-baca";
+
+const DEFAULT_PAGE_SIZE = 10;
+const MAX_PAGE_SIZE = 50;
+
+function isPlainObject(raw: unknown): raw is Record<string, unknown> {
+  return typeof raw === "object" && raw !== null && !Array.isArray(raw);
+}
 
 export interface OpsiSumberPembiayaanDtps {
   no: number;
@@ -478,6 +485,7 @@ export interface DtpsKegiatanFilters extends DtpsBaseFilters {
 export interface DtpsPublikasiFilters extends DtpsBaseFilters {
   luaranDtps?: LuaranPublikasiDtps;
   jenisPublikasiDtps?: JenisPublikasiDtps;
+  sertakanBelum?: boolean;
 }
 
 function parsePositiveInt(
@@ -654,12 +662,21 @@ export function parseDtpsPublikasiFilters(
     jenisPublikasiDtps = parsed.value;
   }
 
+  const sertakanBelum = parseRentangTs(params.get("sertakan_belum"));
+  if (!sertakanBelum.ok) {
+    return {
+      ok: false,
+      message: "Parameter sertakan_belum harus bernilai true atau false.",
+    };
+  }
+
   return {
     ok: true,
     value: {
       ...base.value,
       luaranDtps,
       jenisPublikasiDtps,
+      sertakanBelum: sertakanBelum.value,
     },
   };
 }

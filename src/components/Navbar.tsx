@@ -17,6 +17,7 @@ import {
   ClipboardCheck,
   BookOpen,
   GraduationCap,
+  TableProperties,
   Users,
   LogIn,
   Menu,
@@ -109,6 +110,12 @@ const groups: NavGroup[] = [
         href: "/tridharma/pengajaran",
         icon: GraduationCap,
         izin: "canViewPengajaran",
+      },
+      {
+        label: "Rekap DTPS",
+        href: "/tridharma/dtps",
+        icon: TableProperties,
+        izin: "canViewDtps",
       },
       {
         label: "Dosen",
@@ -212,6 +219,8 @@ function isProtectedClientPath(pathname: string): boolean {
     pathname.startsWith("/profil/") ||
     pathname === "/tridharma/pengajaran" ||
     pathname.startsWith("/tridharma/pengajaran/") ||
+    pathname === "/tridharma/dtps" ||
+    pathname.startsWith("/tridharma/dtps/") ||
     pathname === "/tridharma/dosen" ||
     pathname.startsWith("/tridharma/dosen/")
   );
