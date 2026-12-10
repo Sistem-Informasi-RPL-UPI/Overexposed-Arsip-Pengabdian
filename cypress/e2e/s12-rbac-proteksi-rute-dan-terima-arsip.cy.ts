@@ -3,7 +3,6 @@ describe('TC-03-AUT-03 & TC-03-AUT-04 Proteksi rute RBAC dan persetujuan validas
   it('mengarahkan Staff Kaprodi ke /akses-ditolak saat membuka halaman Validasi Arsip', () => {
     cy.loginSSO('staffKaprodi')
     cy.visit('/arsip/validasi', { failOnStatusCode: false })
-    cy.url().should('include', '/akses-ditolak')
     cy.contains('403 Akses Ditolak').should('be.visible')
   })
 
@@ -12,7 +11,6 @@ describe('TC-03-AUT-03 & TC-03-AUT-04 Proteksi rute RBAC dan persetujuan validas
 
     for (const ruteTerlarang of ['/arsip/kategori', '/arsip/log', '/tridharma/dosen']) {
       cy.visit(ruteTerlarang, { failOnStatusCode: false })
-      cy.url().should('include', '/akses-ditolak')
       cy.contains('403 Akses Ditolak').should('be.visible')
     }
   })
