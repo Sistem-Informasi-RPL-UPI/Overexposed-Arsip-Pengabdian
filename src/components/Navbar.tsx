@@ -336,7 +336,7 @@ export function AppSidebar({
 
   const renderSidebarContent = (onItemSelect?: () => void) => (
     <>
-      <div className="flex w-full flex-1 flex-col overflow-y-auto">
+      <div className="sidebar-scrollbar flex w-full flex-1 flex-col overflow-y-auto">
         <div className="flex items-center justify-between gap-2 px-4 py-5 lg:py-6">
           <div className="flex items-center gap-2">
             <Logo />
@@ -447,7 +447,7 @@ export function AppSidebar({
           id="mobile-sidebar-drawer"
           inert={!mobileOpen ? true : undefined}
           className={cn(
-            "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none",
+            "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-hidden bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none",
             mobileOpen ? "translate-x-0" : "-translate-x-full",
           )}
         >
@@ -458,7 +458,7 @@ export function AppSidebar({
       {/* Sidebar Desktop (>= 1024px) */}
       <aside
         className={cn(
-          "inset-y-0 left-0 z-30 hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-[#eaedff] bg-white lg:flex",
+          "inset-y-0 left-0 z-30 hidden w-64 shrink-0 flex-col overflow-hidden border-r border-[#eaedff] bg-white lg:flex",
           className,
         )}
         {...props}

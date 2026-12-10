@@ -19,16 +19,17 @@ describe('TC-01-AUT-02 CRUD dan aturan hapus kategori arsip', () => {
     cy.get('input[name="nama"]').type(namaKategori)
     cy.get('input[name="retensiAktif"]').type('2')
     cy.get('input[name="retensiInaktif"]').type('3')
-    cy.get('button[type="submit"]').click()
+    cy.contains('button[type="submit"]', 'Simpan Kategori').click()
 
-    cy.contains('Gagal menyimpan').should('be.visible')
+    cy.contains('[role="alertdialog"]', 'Gagal menyimpan kategori').within(() => {
+      cy.contains('button', 'Tutup').click()
+    })
 
     cy.get('input[name="kode"]').clear().type(kodeValid)
-    cy.get('button[type="submit"]').click()
+    cy.contains('button[type="submit"]', 'Simpan Kategori').click()
 
-    cy.contains('Kategori berhasil disimpan.').should('be.visible')
-    cy.contains('a', 'Lihat daftar kategori').click()
-    cy.url().should('include', '/arsip/kategori')
+    cy.contains('[role="dialog"]', 'Kategori berhasil disimpan.').should('be.visible')
+    cy.location('pathname', { timeout: 15000 }).should('eq', '/arsip/kategori')
     cy.contains('td', namaKategori).should('be.visible')
 
     cy.get(`button[aria-label="Hapus ${namaKategori}"]`).click()

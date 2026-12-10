@@ -51,7 +51,10 @@ describe('TC-04-AUT-03 & TC-04-AUT-04 CRUD Publikasi dan validasi tim Penelitian
         // Ganti tim tanpa menyertakan nama dosen yang login -> wajib ditolak 400.
         cy.get('input[name="penulis"]').clear().type('Dosen Lain Saja')
         cy.contains('button[type="submit"]', 'Simpan Penelitian').click()
-        cy.get('[role="status"]').should('contain', 'Nama kamu harus ada di daftar tim')
+        cy.contains('[role="alertdialog"]', 'Gagal menyimpan penelitian').within(() => {
+          cy.contains('Nama kamu harus ada di daftar tim').should('be.visible')
+          cy.contains('button', 'Tutup').click()
+        })
 
         // Kembalikan nama dosen yang login ke daftar tim lalu simpan.
         cy.get('input[name="penulis"]').clear().type(timValid)
