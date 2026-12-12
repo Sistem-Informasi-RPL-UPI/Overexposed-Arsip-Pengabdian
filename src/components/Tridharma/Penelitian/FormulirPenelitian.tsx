@@ -10,6 +10,7 @@ import {
   ConfirmActionDialog,
   ResultFeedbackDialog,
 } from "@/components/ui/action-dialog";
+import { withFreshOnRevisit } from "@/components/ui/fresh-on-revisit";
 
 type Anggota = { tipe: "Dosen" | "Mahasiswa"; nama: string };
 
@@ -65,7 +66,7 @@ function Field({
   );
 }
 
-export default function FormulirPenelitian({
+function FormulirPenelitianInner({
   ketua,
   awal,
   readOnly,
@@ -114,12 +115,7 @@ export default function FormulirPenelitian({
 
       if (!res.ok) {
         const pesan = body?.message ?? "Gagal menyimpan data penelitian.";
-        setStatus({ ok: false, pesan });
-        setFeedback({
-          variant: "error",
-          title: "Gagal menyimpan penelitian",
-          message: pesan,
-        });
+        setStatus({ ok: false, pesan });
         setMengirim(false);
         return;
       }
@@ -141,12 +137,7 @@ export default function FormulirPenelitian({
     } catch {
       const pesan =
         "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
-      setStatus({ ok: false, pesan });
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan penelitian",
-        message: pesan,
-      });
+      setStatus({ ok: false, pesan });
       setMengirim(false);
     }
   }
@@ -161,23 +152,13 @@ export default function FormulirPenelitian({
 
     if (!Number.isFinite(tahun) || tahun < 1900 || tahun > 2100) {
       const pesan = "Tahun penelitian harus berupa angka tahun yang valid.";
-      setStatus({ ok: false, pesan });
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan penelitian",
-        message: pesan,
-      });
+      setStatus({ ok: false, pesan });
       return;
     }
     if (!Number.isFinite(dana) || dana < 0) {
       const pesan =
         "Nilai dana harus berupa angka (rupiah), tidak boleh negatif.";
-      setStatus({ ok: false, pesan });
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan penelitian",
-        message: pesan,
-      });
+      setStatus({ ok: false, pesan });
       return;
     }
 
@@ -185,12 +166,7 @@ export default function FormulirPenelitian({
     if (daftarPenulis.length === 0) {
       const pesan =
         "Isi minimal satu penulis. Pisahkan beberapa penulis dengan titik koma (;).";
-      setStatus({ ok: false, pesan });
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan penelitian",
-        message: pesan,
-      });
+      setStatus({ ok: false, pesan });
       return;
     }
 
@@ -406,3 +382,5 @@ export default function FormulirPenelitian({
     </form>
   );
 }
+
+export default withFreshOnRevisit(FormulirPenelitianInner);

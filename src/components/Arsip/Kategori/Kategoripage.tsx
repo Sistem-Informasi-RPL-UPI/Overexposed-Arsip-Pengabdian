@@ -6,6 +6,7 @@ import {
   Eye,
   FileStack,
   FolderOpen,
+  Info,
   Loader2,
   Pencil,
   Plus,
@@ -112,6 +113,7 @@ export function KategoriArsipPage({
     retensiInaktif: 1,
   });
   const [savingEdit, setSavingEdit] = React.useState(false);
+  const [editError, setEditError] = React.useState<string | null>(null);
   const [confirmEditOpen, setConfirmEditOpen] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     variant: "success" | "error";
@@ -216,6 +218,7 @@ export function KategoriArsipPage({
       return;
     }
     setEditTarget(item);
+    setEditError(null);
     setEditForm({
       kode: item.kode,
       nama: item.nama,
@@ -227,6 +230,7 @@ export function KategoriArsipPage({
   function submitEdit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!editTarget || savingEdit) return;
+    setEditError(null);
     setConfirmEditOpen(true);
   }
 
@@ -255,12 +259,9 @@ export function KategoriArsipPage({
       setConfirmEditOpen(false);
 
       if (!res.ok) {
-        setFeedback({
-          variant: "error",
-          title: "Kategori gagal diperbarui",
-          message:
-            result?.message ?? "Terjadi kesalahan saat memperbarui kategori.",
-        });
+        setEditError(
+          result?.message ?? "Terjadi kesalahan saat memperbarui kategori.",
+        );
         return;
       }
 
@@ -278,11 +279,7 @@ export function KategoriArsipPage({
       }
     } catch {
       setConfirmEditOpen(false);
-      setFeedback({
-        variant: "error",
-        title: "Kategori gagal diperbarui",
-        message: "Tidak dapat terhubung ke server. Coba lagi.",
-      });
+      setEditError("Tidak dapat terhubung ke server. Coba lagi.");
     } finally {
       setSavingEdit(false);
     }
@@ -619,21 +616,7 @@ export function KategoriArsipPage({
               </div>
             </dl>
 
-            <div className="mt-6 flex justify-end gap-2">
-              {canManage && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    const target = viewTarget;
-                    setViewTarget(null);
-                    handleEditClick(target);
-                  }}
-                  className="rounded-lg bg-[#eaedff] px-4 text-xs font-semibold text-[#131b2e] hover:bg-[#dde1ff]"
-                >
-                  Ubah Kategori
-                </Button>
-              )}
+            <div className="mt-6 flex justify-end">
               <Button
                 type="button"
                 onClick={() => setViewTarget(null)}
@@ -680,6 +663,16 @@ export function KategoriArsipPage({
                 <X className="size-4.5" />
               </button>
             </div>
+
+            {editError && (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2 rounded-xl bg-[#ffdad6] px-4 py-3 text-sm font-semibold text-[#93000a]"
+              >
+                <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {editError}
+              </div>
+            )}
 
             <div className="mt-4 flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">

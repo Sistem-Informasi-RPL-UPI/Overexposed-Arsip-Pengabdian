@@ -27,6 +27,7 @@ import {
   ConfirmActionDialog,
   ResultFeedbackDialog,
 } from "@/components/ui/action-dialog";
+import { withFreshOnRevisit } from "@/components/ui/fresh-on-revisit";
 
 /* ---------- Tipe ---------- */
 
@@ -170,7 +171,7 @@ function RetensiField({ label, value }: { label: string; value: string }) {
 
 /* ---------- Form ---------- */
 
-export default function FormulirArsipForm({
+function FormulirArsipFormInner({
   kategori,
   penciptaUnit,
   mode = "create",
@@ -234,20 +235,17 @@ export default function FormulirArsipForm({
 
     if (!linkTrim) {
       const msg = "Link berkas arsip wajib diisi.";
-      setError(msg);
-      setFeedback({ variant: "error", title: "Gagal menyimpan arsip", message: msg });
+      setError(msg);
       return false;
     }
     if (!linkValid) {
       const msg = "Link berkas tidak valid. Gunakan alamat yang diawali http:// atau https://";
-      setError(msg);
-      setFeedback({ variant: "error", title: "Gagal menyimpan arsip", message: msg });
+      setError(msg);
       return false;
     }
     if (isEdit && !arsipId) {
       const msg = "ID arsip tidak ditemukan.";
-      setError(msg);
-      setFeedback({ variant: "error", title: "Gagal menyimpan arsip", message: msg });
+      setError(msg);
       return false;
     }
     return true;
@@ -280,12 +278,7 @@ export default function FormulirArsipForm({
 
       if (!res.ok) {
         const msg = data?.message ?? "Gagal menyimpan arsip.";
-        setError(msg);
-        setFeedback({
-          variant: "error",
-          title: "Gagal menyimpan arsip",
-          message: msg,
-        });
+        setError(msg);
         setSubmitting(false);
         return;
       }
@@ -302,12 +295,7 @@ export default function FormulirArsipForm({
       });
     } catch {
       const msg = "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
-      setError(msg);
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan arsip",
-        message: msg,
-      });
+      setError(msg);
       setSubmitting(false);
     }
   }
@@ -596,3 +584,5 @@ export default function FormulirArsipForm({
     </form>
   );
 }
+
+export default withFreshOnRevisit(FormulirArsipFormInner);

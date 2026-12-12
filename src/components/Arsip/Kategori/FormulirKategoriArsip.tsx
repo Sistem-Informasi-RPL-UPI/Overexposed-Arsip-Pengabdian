@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { withFreshOnRevisit } from "@/components/ui/fresh-on-revisit";
 
 export type FormKategoriArsipValues = {
   kode: string;
@@ -64,7 +65,7 @@ const inputClass =
 const numberInputClass =
   "pr-[84px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
-export function FormulirKategoriArsip({
+function FormulirKategoriArsipInner({
   defaultValues,
   onSubmit,
   onCancel,
@@ -277,5 +278,9 @@ export function FormulirKategoriArsip({
     </form>
   );
 }
+
+export const FormulirKategoriArsip = withFreshOnRevisit(
+  FormulirKategoriArsipInner,
+);
 
 export default FormulirKategoriArsip;

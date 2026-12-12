@@ -2,9 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  Calendar,
   CheckCircle2,
-  ChevronDown,
   Clock,
   Eye,
   Pencil,
@@ -29,6 +27,11 @@ import { buttonVariants } from "@/components/ui/button";
 import DataTable, { type DataTableColumn } from "../DataTable";
 import ExportExcelButton from "./exportexcelbutton";
 import PrintButton from "./Printbutton";
+import {
+  ArsipFilterBar,
+  ArsipListProvider,
+  ArsipTableBusy,
+} from "./ArsipListNavigation";
 import DeleteArsipButton from "../DeleteArsipButton";
 
 const BASE_PATH = "/arsip/daftar";
@@ -66,23 +69,6 @@ export type ArsipTableRow = {
 };
 
 type KategoriOption = { id: string; nama: string };
-
-const OPSI_RETENSI: ReadonlyArray<{ value: "" | StatusRetensi; label: string }> = [
-  { value: "", label: "Semua Retensi" },
-  { value: "Aktif", label: "Aktif" },
-  { value: "Inaktif", label: "Inaktif" },
-  { value: "Dimusnahkan", label: "Dimusnahkan" },
-];
-
-const OPSI_VALIDASI: ReadonlyArray<{
-  value: "" | StatusValidasi;
-  label: string;
-}> = [
-  { value: "", label: "Semua Validasi" },
-  { value: "Pending", label: "Menunggu" },
-  { value: "Diterima", label: "Diterima" },
-  { value: "Ditolak", label: "Ditolak" },
-];
 
 const RETENSI_STYLE: Record<
   StatusRetensi,
@@ -248,168 +234,6 @@ function PageHeader() {
       <Suspense fallback={null}>
         <TambahArsipButton />
       </Suspense>
-    </div>
-  );
-}
-
-const selectClass =
-  "min-h-11 w-full appearance-none rounded-lg border border-[var(--color-border-default)] bg-[#f2f3ff] pl-3 pr-8 text-sm text-[#131b2e] outline-none focus-visible:ring-2 focus-visible:ring-[#1e40af]/40";
-
-function FilterBar({
-  sp,
-  kategori,
-}: {
-  sp: SearchParams;
-  kategori: KategoriOption[];
-}) {
-  const thisYear = new Date().getFullYear();
-  const years = Array.from({ length: 6 }, (_, i) => thisYear - i);
-  const retensiAktif = (first(sp[PARAM.retensi]) ?? "").trim();
-  const validasiAktif = (first(sp[PARAM.validasi]) ?? "").trim();
-
-  return (
-    <div className="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-[0_1px_2px_rgba(11,42,76,0.06)]">
-      <form method="get" action={BASE_PATH}>
-        {retensiAktif && (
-          <input type="hidden" name={PARAM.retensi} value={retensiAktif} />
-        )}
-        {validasiAktif && (
-          <input type="hidden" name={PARAM.validasi} value={validasiAktif} />
-        )}
-
-        <div className="grid grid-cols-12 items-center gap-3">
-          <div className="relative col-span-12 md:col-span-5">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#444653]"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              name={PARAM.q}
-              defaultValue={first(sp[PARAM.q]) ?? ""}
-              placeholder="Cari judul arsip atau nomor berkas/surat..."
-              aria-label="Cari arsip"
-              className="min-h-11 w-full rounded-lg border border-[var(--color-border-default)] bg-[#f2f3ff] pl-10 pr-4 text-sm text-[#131b2e] placeholder:text-[#5e606e] outline-none focus-visible:ring-2 focus-visible:ring-[#1e40af]/40"
-            />
-          </div>
-
-          <div className="relative col-span-6 md:col-span-3">
-            <select
-              name={PARAM.kategori}
-              defaultValue={first(sp[PARAM.kategori]) ?? ""}
-              aria-label="Filter kategori"
-              className={selectClass}
-            >
-              <option value="">Semua Kategori</option>
-              {kategori.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.nama}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-[#444653]"
-              aria-hidden="true"
-            />
-          </div>
-
-          <div className="relative col-span-6 md:col-span-2">
-            <select
-              name={PARAM.tahun}
-              defaultValue={first(sp[PARAM.tahun]) ?? ""}
-              aria-label="Filter tahun"
-              className={selectClass}
-            >
-              <option value="">Semua Tahun</option>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-            <Calendar
-              className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#444653]"
-              aria-hidden="true"
-            />
-          </div>
-
-          <div className="col-span-12 flex items-center gap-2 md:col-span-2">
-            <Link
-              href={BASE_PATH}
-              className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] bg-[#eaedff] px-3 text-xs font-semibold tracking-[0.24px] text-[#0b2a4c] hover:bg-[#dde1ff]"
-            >
-              <RotateCcw className="size-3.5" aria-hidden="true" />
-              Reset
-            </Link>
-            <button
-              type="submit"
-              className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[#00288e] px-3 text-xs font-semibold tracking-[0.24px] text-white hover:bg-[#0101b7]"
-            >
-              Terapkan
-            </button>
-          </div>
-        </div>
-      </form>
-
-      <div className="flex flex-col gap-2.5 border-t border-[var(--color-tint-primary)] pt-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
-        <div
-          role="group"
-          aria-label="Filter status retensi"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <span className="mr-1 text-xs font-bold text-[#444653]">
-            Retensi:
-          </span>
-          {OPSI_RETENSI.map((opsi) => {
-            const aktif =
-              retensiAktif.toLowerCase() === opsi.value.toLowerCase();
-            return (
-              <Link
-                key={opsi.label}
-                href={buildHref(sp, { retensi: opsi.value, page: "1" })}
-                aria-current={aktif ? "true" : undefined}
-                className={cn(
-                  "inline-flex min-h-9 items-center rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
-                  aktif
-                    ? "border-[#00288e] bg-[#00288e] text-white shadow-xs"
-                    : "border-[#6f7387] bg-white text-[#131b2e] hover:border-[#00288e] hover:bg-[#eaedff]",
-                )}
-              >
-                {opsi.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div
-          role="group"
-          aria-label="Filter status validasi"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <span className="mr-1 text-xs font-bold text-[#444653]">
-            Validasi:
-          </span>
-          {OPSI_VALIDASI.map((opsi) => {
-            const aktif =
-              validasiAktif.toLowerCase() === opsi.value.toLowerCase();
-            return (
-              <Link
-                key={opsi.label}
-                href={buildHref(sp, { validasi: opsi.value, page: "1" })}
-                aria-current={aktif ? "true" : undefined}
-                className={cn(
-                  "inline-flex min-h-9 items-center rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
-                  aktif
-                    ? "border-[#00288e] bg-[#00288e] text-white shadow-xs"
-                    : "border-[#6f7387] bg-white text-[#131b2e] hover:border-[#00288e] hover:bg-[#eaedff]",
-                )}
-              >
-                {opsi.label}
-              </Link>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 }
@@ -623,18 +447,30 @@ async function DaftarArsipContent({
     getKategoriOptions(),
   ]);
 
+  const thisYear = new Date().getFullYear();
+  const years = Array.from({ length: 6 }, (_, i) => thisYear - i);
+  const current = {
+    search: (first(sp[PARAM.q]) ?? "").trim(),
+    kategoriId: (first(sp[PARAM.kategori]) ?? "").trim(),
+    tahun: (first(sp[PARAM.tahun]) ?? "").trim(),
+    retensi: (first(sp[PARAM.retensi]) ?? "").trim(),
+    validasi: (first(sp[PARAM.validasi]) ?? "").trim(),
+  };
+
   return (
-    <>
-      <FilterBar sp={sp} kategori={kategori} />
-      <TabelArsip
-        rows={data.rows}
-        total={data.total}
-        page={data.page}
-        totalPages={data.totalPages}
-        sp={sp}
-        canManageArsip={data.canManageArsip}
-      />
-    </>
+    <ArsipListProvider>
+      <ArsipFilterBar current={current} kategori={kategori} years={years} />
+      <ArsipTableBusy>
+        <TabelArsip
+          rows={data.rows}
+          total={data.total}
+          page={data.page}
+          totalPages={data.totalPages}
+          sp={sp}
+          canManageArsip={data.canManageArsip}
+        />
+      </ArsipTableBusy>
+    </ArsipListProvider>
   );
 }
 

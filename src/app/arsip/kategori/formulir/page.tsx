@@ -33,12 +33,7 @@ export default function Page() {
     } | null;
 
     if (!res.ok) {
-      const pesan = data?.message ?? `Gagal menyimpan kategori (status ${res.status}).`;
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan kategori",
-        message: pesan,
-      });
+      const pesan = data?.message ?? `Gagal menyimpan kategori (status ${res.status}).`;
       throw new Error(pesan);
     }
 

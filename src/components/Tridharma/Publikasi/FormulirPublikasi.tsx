@@ -10,6 +10,7 @@ import {
   ConfirmActionDialog,
   ResultFeedbackDialog,
 } from "@/components/ui/action-dialog";
+import { withFreshOnRevisit } from "@/components/ui/fresh-on-revisit";
 
 const JENIS = ["Jurnal", "Conference Proceeding", "Prosiding", "Buku Chapter"];
 const KUARTIL = ["Q1", "Q2", "Q3", "Q4"];
@@ -70,7 +71,7 @@ type Awal = {
 const denganNilai = (opsi: string[], nilai?: string) =>
   nilai && !opsi.includes(nilai) ? [nilai, ...opsi] : opsi;
 
-export default function FormulirPublikasi({
+function FormulirPublikasiInner({
   ketua,
   awal,
 }: {
@@ -118,12 +119,7 @@ export default function FormulirPublikasi({
 
       if (!res.ok) {
         const pesan = body?.message ?? "Gagal menyimpan data publikasi.";
-        setStatus({ ok: false, pesan });
-        setFeedback({
-          variant: "error",
-          title: "Gagal menyimpan publikasi",
-          message: pesan,
-        });
+        setStatus({ ok: false, pesan });
         setMengirim(false);
         return;
       }
@@ -143,12 +139,7 @@ export default function FormulirPublikasi({
     } catch {
       const pesan =
         "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
-      setStatus({ ok: false, pesan });
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan publikasi",
-        message: pesan,
-      });
+      setStatus({ ok: false, pesan });
       setMengirim(false);
     }
   }
@@ -163,12 +154,7 @@ export default function FormulirPublikasi({
 
     if (!Number.isFinite(tahun) || tahun < 1900 || tahun > 2100) {
       const pesan = "Tahun terbit harus berupa angka tahun yang valid.";
-      setStatus({ ok: false, pesan });
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan publikasi",
-        message: pesan,
-      });
+      setStatus({ ok: false, pesan });
       return;
     }
 
@@ -176,12 +162,7 @@ export default function FormulirPublikasi({
     if (!awal && daftarPenulis.length === 0) {
       const pesan =
         "Isi minimal satu penulis. Pisahkan beberapa penulis dengan titik koma (;).";
-      setStatus({ ok: false, pesan });
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan publikasi",
-        message: pesan,
-      });
+      setStatus({ ok: false, pesan });
       return;
     }
 
@@ -216,12 +197,7 @@ export default function FormulirPublikasi({
 
     if (awal && Object.keys(payload).length === 0) {
       const pesan = "Tidak ada perubahan untuk disimpan.";
-      setStatus({ ok: false, pesan });
-      setFeedback({
-        variant: "error",
-        title: "Tidak ada perubahan",
-        message: pesan,
-      });
+      setStatus({ ok: false, pesan });
       return;
     }
 
@@ -435,3 +411,5 @@ export default function FormulirPublikasi({
     </form>
   );
 }
+
+export default withFreshOnRevisit(FormulirPublikasiInner);

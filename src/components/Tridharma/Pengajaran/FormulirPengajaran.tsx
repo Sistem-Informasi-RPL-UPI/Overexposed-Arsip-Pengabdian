@@ -33,6 +33,7 @@ import {
   type JenisBerkas,
   type Semester,
 } from "@/lib/pengajaran-config";
+import { withFreshOnRevisit } from "@/components/ui/fresh-on-revisit";
 
 /* ---------- Gaya bersama (mengikuti formulir Tridharma lain) ---------- */
 
@@ -176,12 +177,7 @@ function Kerangka({
       } | null;
       if (!res.ok) {
         const pesan = body?.message ?? "Gagal menyimpan data.";
-        setError(pesan);
-        setFeedback({
-          variant: "error",
-          title: "Gagal menyimpan data",
-          message: pesan,
-        });
+        setError(pesan);
         return;
       }
       let href = kembaliHref;
@@ -202,12 +198,7 @@ function Kerangka({
     } catch {
       const pesan =
         "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
-      setError(pesan);
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan data",
-        message: pesan,
-      });
+      setError(pesan);
     } finally {
       setSubmitting(false);
     }
@@ -494,7 +485,7 @@ export interface OpsiMatkul {
   sks: number;
 }
 
-export function FormulirKelas({
+function FormulirKelasInner({
   matkul,
   awal,
   kembaliHref,
@@ -653,7 +644,7 @@ export function FormulirKelas({
 
 /* ---------- Formulir Berkas ---------- */
 
-export function FormulirBerkas({
+function FormulirBerkasInner({
   kelasId,
   kelasLabel,
   awal,
@@ -776,7 +767,7 @@ export function FormulirBerkas({
 
 /* ---------- Formulir Mata Kuliah ---------- */
 
-export function FormulirMatkul({
+function FormulirMatkulInner({
   awal,
 }: {
   awal?: { id: number; kode: string; nama: string; sks: number };
@@ -852,3 +843,9 @@ export function FormulirMatkul({
     </Kerangka>
   );
 }
+
+export const FormulirKelas = withFreshOnRevisit(FormulirKelasInner);
+
+export const FormulirBerkas = withFreshOnRevisit(FormulirBerkasInner);
+
+export const FormulirMatkul = withFreshOnRevisit(FormulirMatkulInner);

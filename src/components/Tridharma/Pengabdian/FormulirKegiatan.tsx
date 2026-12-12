@@ -32,6 +32,7 @@ import {
   ConfirmActionDialog,
   ResultFeedbackDialog,
 } from "@/components/ui/action-dialog";
+import { withFreshOnRevisit } from "@/components/ui/fresh-on-revisit";
 
 type Nilai = {
   judul: string;
@@ -277,12 +278,7 @@ export function FormulirKegiatan({
 
       if (!res.ok) {
         const pesan = body?.message ?? "Gagal menyimpan data pengabdian.";
-        setError(pesan);
-        setFeedback({
-          variant: "error",
-          title: "Gagal menyimpan pengabdian",
-          message: pesan,
-        });
+        setError(pesan);
         return;
       }
 
@@ -310,12 +306,7 @@ export function FormulirKegiatan({
     } catch {
       const pesan =
         "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
-      setError(pesan);
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan pengabdian",
-        message: pesan,
-      });
+      setError(pesan);
     } finally {
       setSubmitting(false);
     }
@@ -330,32 +321,17 @@ export function FormulirKegiatan({
 
     if (penulis.length === 0) {
       const pesan = "Isi minimal satu nama penulis.";
-      setError(pesan);
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan pengabdian",
-        message: pesan,
-      });
+      setError(pesan);
       return;
     }
     if (duplikat.length > 0) {
       const pesan = `Nama penulis ganda: ${duplikat.join(", ")}. Tulis setiap nama satu kali.`;
-      setError(pesan);
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan pengabdian",
-        message: pesan,
-      });
+      setError(pesan);
       return;
     }
     if (kebanyakan) {
       const pesan = `Penulis maksimal ${PENULIS_MAKS} orang.`;
-      setError(pesan);
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan pengabdian",
-        message: pesan,
-      });
+      setError(pesan);
       return;
     }
 
@@ -627,4 +603,4 @@ export function FormulirKegiatan({
   );
 }
 
-export default FormulirKegiatan;
+export default withFreshOnRevisit(FormulirKegiatan);

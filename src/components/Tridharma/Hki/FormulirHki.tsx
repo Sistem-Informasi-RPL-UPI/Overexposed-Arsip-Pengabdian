@@ -30,6 +30,7 @@ import {
   ConfirmActionDialog,
   ResultFeedbackDialog,
 } from "@/components/ui/action-dialog";
+import { withFreshOnRevisit } from "@/components/ui/fresh-on-revisit";
 
 const PRODI_DEFAULT = "S1 Rekayasa Perangkat Lunak";
 
@@ -222,12 +223,7 @@ export function FormulirHki({
     setSukses(null);
     if (!dataAwal && parsePenulis(nilai.inventor).length === 0) {
       const pesan = "Isi minimal satu inventor. Pisahkan beberapa nama dengan titik koma (;).";
-      setError(pesan);
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan HKI",
-        message: pesan,
-      });
+      setError(pesan);
       return;
     }
 
@@ -278,12 +274,7 @@ export function FormulirHki({
 
       if (!res.ok) {
         const pesan = body?.message ?? "Gagal menyimpan data HKI.";
-        setError(pesan);
-        setFeedback({
-          variant: "error",
-          title: "Gagal menyimpan HKI",
-          message: pesan,
-        });
+        setError(pesan);
         return;
       }
 
@@ -307,12 +298,7 @@ export function FormulirHki({
     } catch {
       const pesan =
         "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
-      setError(pesan);
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan HKI",
-        message: pesan,
-      });
+      setError(pesan);
     } finally {
       setSubmitting(false);
     }
@@ -615,4 +601,4 @@ export function FormulirHki({
   );
 }
 
-export default FormulirHki;
+export default withFreshOnRevisit(FormulirHki);

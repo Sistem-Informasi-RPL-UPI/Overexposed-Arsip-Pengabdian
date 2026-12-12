@@ -120,11 +120,6 @@ export default function ProfilClient({
       if (!res.ok) {
         const pesan = body?.message ?? "Gagal menyimpan SINTA ID.";
         setGalat(pesan);
-        setFeedback({
-          variant: "error",
-          title: "Gagal menyimpan SINTA ID",
-          message: pesan,
-        });
         return;
       }
 
@@ -147,11 +142,6 @@ export default function ProfilClient({
       const pesan =
         "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
       setGalat(pesan);
-      setFeedback({
-        variant: "error",
-        title: "Gagal menyimpan SINTA ID",
-        message: pesan,
-      });
     } finally {
       setMenyimpan(false);
     }
