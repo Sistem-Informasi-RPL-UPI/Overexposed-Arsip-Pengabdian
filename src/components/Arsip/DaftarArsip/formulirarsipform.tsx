@@ -114,7 +114,7 @@ function RetensiField({ label, value }: { label: string; value: string }) {
 
 /* ---------- Form ---------- */
 
-function FormulirArsipFormInner({ kategori, penciptaUnit, mode = "create", arsipId, initialValues }: { kategori: KategoriOption[]; penciptaUnit: string; mode?: "create" | "edit"; arsipId?: string; initialValues?: Values }) {
+function FormulirArsipFormInner({ kategori, mode = "create", arsipId, initialValues }: { kategori: KategoriOption[]; mode?: "create" | "edit"; arsipId?: string; initialValues?: Values }) {
   const isEdit = mode === "edit";
   const router = useRouter();
   const [v, setV] = useState<Values>(initialValues ?? INITIAL);
@@ -174,9 +174,11 @@ function FormulirArsipFormInner({ kategori, penciptaUnit, mode = "create", arsip
     setConfirmEditOpen(false);
 
     try {
+      const nomorSuratTrim = v.nomorSurat.trim();
+      const nomorArsipTrim = v.nomorArsip.trim() || nomorSuratTrim;
       const payload = {
-        nomor_arsip: v.nomorArsip.trim(),
-        nomor_surat: v.nomorSurat.trim(),
+        nomor_arsip: nomorArsipTrim,
+        nomor_surat: nomorSuratTrim,
         judul: v.judul.trim(),
         kategori_id: Number(v.kategoriId),
         tanggal_arsip: v.tanggalArsip,
@@ -279,21 +281,14 @@ function FormulirArsipFormInner({ kategori, penciptaUnit, mode = "create", arsip
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Field label="No. Arsip" required htmlFor="nomorArsip" hint="Nomor unik arsip, tidak boleh sama dengan arsip lain.">
-              <input id="nomorArsip" name="nomorArsip" type="text" required value={v.nomorArsip} onChange={set("nomorArsip")} placeholder="Contoh: ARS-2026-001" className={inputClass} />
-            </Field>
-
-            <Field label="No. Berkas / Naskah Dinas" required htmlFor="nomorSurat">
+            <Field label="No. Berkas / Naskah Dinas" required htmlFor="nomorSurat" hint="Nomor surat resmi dokumen, tidak boleh sama dengan arsip lain.">
               <input id="nomorSurat" name="nomorSurat" type="text" required value={v.nomorSurat} onChange={set("nomorSurat")} placeholder="Contoh: 042/UN40.FPMIPA/LL/2024" className={inputClass} />
             </Field>
-          </div>
 
-          <Field label="Pencipta / Unit Pengolah" htmlFor="penciptaUnit" hint="Diisi otomatis dari akun yang sedang login.">
-            <div className="relative">
-              <input id="penciptaUnit" type="text" readOnly value={penciptaUnit} className={cn(readonlyClass, "outline-none pointer-events-none cursor-not-allowed")} />
-              <Lock className="pointer-events-none absolute right-3 top-3.5 size-3 text-[var(--color-text-secondary)]" aria-hidden />
-            </div>
-          </Field>
+            <Field label="No. Arsip (opsional)" htmlFor="nomorArsip" hint="Opsional. Jika dikosongkan, otomatis mengikuti nomor berkas/surat.">
+              <input id="nomorArsip" name="nomorArsip" type="text" value={v.nomorArsip} onChange={set("nomorArsip")} placeholder="Contoh: ARS-2026-001 (opsional)" className={inputClass} />
+            </Field>
+          </div>
 
           <Field label="Keterangan (opsional)" htmlFor="keterangan">
             <textarea id="keterangan" name="keterangan" rows={3} value={v.keterangan} onChange={set("keterangan")} placeholder="Catatan tambahan tentang arsip ini" className={cn(inputClass, "h-auto resize-y py-3")} />
