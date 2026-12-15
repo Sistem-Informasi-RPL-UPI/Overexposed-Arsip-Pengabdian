@@ -248,6 +248,7 @@ async function PublikasiContent({
           <DaftarDosen
             dosen={daftarDosen}
             idSaya={session?.dosen_id}
+            idAktif={dosenId}
             hrefBase={`${BASE_PATH}?dosen=`}
             desc={`${daftarDosen.length} dosen`}
           />
@@ -295,6 +296,7 @@ async function PublikasiContent({
           <DaftarDosen
             dosen={daftarDosen}
             idSaya={session?.dosen_id}
+            idAktif={dosenId}
             hrefBase={`${BASE_PATH}?dosen=`}
             desc={`${daftarDosen.length} dosen`}
           />

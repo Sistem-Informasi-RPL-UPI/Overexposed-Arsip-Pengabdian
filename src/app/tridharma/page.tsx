@@ -265,6 +265,7 @@ async function DashboardContent({
       <DaftarDosen
         dosen={daftarDosen}
         idSaya={session?.dosen_id}
+        idAktif={dosenId}
         hrefBase={HREF_DOSEN}
         desc={`Pilih dosen untuk melihat publikasi dan kegiatannya (${daftarDosen.length} dosen)`}
       />
