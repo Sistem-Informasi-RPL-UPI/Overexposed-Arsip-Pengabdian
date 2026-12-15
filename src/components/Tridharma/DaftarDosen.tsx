@@ -41,7 +41,7 @@ export default function DaftarDosen({
   idAktif?: number | null;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl bg-[var(--color-bg-surface)] shadow-sm">
+    <section className="overflow-hidden rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--color-tint-primary)] px-4 py-3">
         <div className="flex items-center gap-2">
           <Users className="size-[14px] text-[var(--color-primary-strong)]" aria-hidden="true" />
@@ -83,7 +83,7 @@ export default function DaftarDosen({
                   <span
                     className={cn(
                       "block truncate text-xs leading-4 tracking-[0.24px]",
-                      isAktif ? "text-[#e2e8ff]" : "text-[var(--color-text-secondary)]",
+                      isAktif ? "text-[#e2e8ff] dark:text-[#0b1730]" : "text-[var(--color-text-secondary)]",
                     )}
                   >
                     {d.departemen ?? "Rekayasa Perangkat Lunak"}
@@ -94,7 +94,7 @@ export default function DaftarDosen({
                     className={cn(
                       "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold leading-[14px] tracking-[0.44px]",
                       isAktif
-                        ? "bg-white/20 text-[var(--color-text-inverse)]"
+                        ? "bg-white/20 text-[var(--color-text-inverse)] dark:bg-[#091326]/15"
                         : "bg-[var(--color-primary-strong)] text-[var(--color-text-inverse)]",
                     )}
                   >
